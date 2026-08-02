@@ -1926,7 +1926,7 @@ const personalityFields = [
   { key: "intellect", label: "Интеллект" },
   { key: "fearlessness", label: "Бесстрашие" },
   { key: "confidence", label: "Уверенность" },
-  { key: "humor", label: "Юмор" },
+  { key: "humor", label: "Точность" },
   { key: "emotionality", label: "Эмоц." },
   { key: "sociability", label: "Общительность" },
   { key: "responsibility", label: "Ответственность" },
