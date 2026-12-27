@@ -1,0 +1,215 @@
+.login-page {
+  --panel-width: min(440px, 38vw);
+  --gilding: var(--accent-line);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  margin: 0;
+  padding: 48px max(5vw, env(safe-area-inset-right)) 36px max(7vw, env(safe-area-inset-left));
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  text-align: center;
+}
+
+.login-landscape {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #06091399, #06091322 39%, transparent 65%),
+    linear-gradient(0deg, #060913a1, transparent 30%),
+    url("twilight.webp") 59% center / cover no-repeat;
+}
+
+.login-page #btnThemeToggle {
+  position: absolute;
+  top: max(22px, env(safe-area-inset-top));
+  right: max(24px, env(safe-area-inset-right));
+  width: 44px;
+  height: 44px;
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: var(--shadow);
+}
+
+.login-panel {
+  position: relative;
+  width: var(--panel-width);
+  padding: 44px 24px 36px;
+  border: 1px solid var(--gilding);
+  border-radius: 22px;
+  background: var(--surface);
+  background:
+    radial-gradient(ellipse at 50% 0, var(--accent-soft), transparent 49%),
+    color-mix(in srgb, var(--surface) 95%, transparent);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 24px 78px #02061066, inset 0 1px 0 #ffffff17;
+}
+
+.login-panel::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 1px solid var(--gilding);
+  opacity: .46;
+  border-radius: 15px;
+  pointer-events: none;
+}
+
+.login-seal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  color: var(--accent);
+}
+
+.login-seal img {
+  filter: drop-shadow(0 3px 14px var(--accent-soft));
+}
+
+.login-seal::before,
+.login-seal::after {
+  content: "";
+  width: min(24%, 84px);
+  height: 9px;
+  background: linear-gradient(90deg, transparent, currentColor 90%);
+  clip-path: polygon(0 45%, calc(100% - 8px) 45%, calc(100% - 4px) 0, 100% 50%,
+                     calc(100% - 4px) 100%, calc(100% - 8px) 55%, 0 55%);
+  opacity: .85;
+}
+
+.login-seal::after { transform: scaleX(-1); }
+
+.login-brand {
+  margin: 14px 0 12px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: .22em;
+  text-indent: .22em;
+  text-transform: uppercase;
+}
+
+.login-panel h1 {
+  margin: 0;
+  color: var(--ink);
+  font: 700 clamp(32px, 4vw, 48px)/1.08 var(--serif);
+  letter-spacing: -.025em;
+}
+
+.login-prompt {
+  margin: 10px 0 28px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.login-options {
+  display: grid;
+  justify-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 13px;
+}
+
+.login-telegram {
+  display: grid;
+  place-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  min-height: 44px;
+}
+
+.login-telegram > * { grid-area: 1 / 1; }
+#widgetHolder { max-width: 100%; line-height: 0; }
+#widgetHolder iframe { max-width: 100%; }
+#telegramLoading { font-size: 14px; color: var(--muted); }
+
+.login-provider {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: min(100%, 248px);
+  max-width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #066ce8;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.login-provider#telegramBot { background: #137fb5; }
+.login-provider .bi { font-size: 20px; }
+.login-provider:hover { color: white; filter: brightness(1.09); }
+.login-provider:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+
+.login-divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(100%, 248px);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.login-divider::before,
+.login-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+#loginError { margin-top: 20px; color: var(--danger); font-size: 14px; }
+.login-note { margin: 30px 0 0; color: var(--muted); font-size: 12px; }
+.login-note i { margin-right: 4px; color: var(--accent); }
+.login-credit { width: var(--panel-width); margin-top: 21px; font-size: 13px; letter-spacing: .05em; color: #e0dbd2; }
+
+/* Preserve the dragon and castle above the sign-in form on narrow screens. */
+@media (max-width: 980px), (max-aspect-ratio: 6/5) {
+  .login-page {
+    --panel-width: min(440px, 100%);
+    --scene-height: min(90vw, 52vh);
+    --scene-height: min(90vw, 52svh);
+    align-content: start;
+    justify-items: center;
+    padding: calc(var(--scene-height) * .69) 14px max(24px, env(safe-area-inset-bottom));
+    padding-top: clamp(150px, 50svh - 110px, var(--scene-height) * .85);
+  }
+  .login-landscape {
+    height: var(--scene-height);
+    background:
+      linear-gradient(0deg, var(--bg), transparent 36%),
+      url("twilight.webp") 80% top / cover no-repeat;
+  }
+  .login-page #btnThemeToggle {
+    top: max(14px, env(safe-area-inset-top));
+    right: max(14px, env(safe-area-inset-right));
+  }
+  .login-credit { color: var(--muted); }
+  .login-panel h1 { font-size: clamp(32px, 9.2vw, 48px); }
+}
+
+@media (max-width: 480px), (max-height: 640px) {
+  .login-panel { padding: 30px 18px 26px; }
+  .login-seal img { width: 50px; height: auto; }
+  .login-brand { margin: 10px 0; font-size: 11px; }
+  .login-prompt { font-size: 14px; margin: 9px 0 22px; }
+  .login-options { gap: 9px; }
+  .login-note { margin-top: 22px; }
+  .login-credit { margin-top: 14px; }
+}
+
+@media (max-height: 500px) and (min-width: 680px) and (max-width: 980px) {
+  .login-page { padding-top: 20px; }
+  .login-panel { margin-right: 12%; }
+}

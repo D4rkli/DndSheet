@@ -1,0 +1,168 @@
+/* The same resource controls are available in exploration and combat. */
+.vitals, .combat-hud-row {
+  display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: var(--gap); align-items: start;
+}
+.combat-chip {
+  --tone: var(--accent);
+  position: relative; border-radius: 15px; padding: 16px;
+  background: var(--field); border: 1px solid var(--line); font-variant-numeric: tabular-nums;
+}
+.hp {--tone: var(--danger); --bar-color: #ef6472}
+.mana {--tone: var(--blue); --bar-color: #589cfa}
+.energy {--tone: var(--success); --bar-color: #41c393}
+.vitals .combat-chip {
+  display: grid; grid-template-areas: "gem title controls" "gem value controls" "bar bar bar" "quick quick quick";
+  grid-template-columns: auto minmax(0,1fr) auto; align-items: center;
+  padding: 16px clamp(14px,1.4vw,23px) 20px; column-gap: 12px; cursor: pointer;
+  border-color: color-mix(in srgb,var(--bar-color) 20%, var(--line));
+  background: radial-gradient(ellipse at 4% 5%,color-mix(in srgb,var(--bar-color) 13%,transparent),transparent 90%),var(--surface);
+  box-shadow: var(--shadow); user-select: none; touch-action: pan-y;
+  transition: transform .18s, border-color .2s;
+}
+.vitals .combat-chip:is(:hover, .is-expanded, .is-low, .is-swiping) {border-color: color-mix(in srgb,var(--tone) 55%,var(--line))}
+.combat-chip.is-swiping {transition: none}
+.vital-title {grid-area: title; font-weight: 700; font-size: 13px; color: var(--tone); display: flex; align-items: center}
+.vital-value {grid-area: value; font-size: 15px; font-weight: 650; color: var(--muted); line-height: 1.15; overflow-wrap: anywhere}
+.vital-value strong {font-size: 26px; font-weight: 750; color: var(--ink)}
+.vital-actions {grid-area: controls; display: flex; gap: 6px}
+.vitals .step-btn, .combat-chip .step-btn {
+  width: 35px; min-height: 35px; background: color-mix(in srgb,var(--raised) 70%,transparent);
+  border: 1px solid color-mix(in srgb, var(--tone) 18%, var(--line)); font-size: 20px; line-height: 1;
+}
+.combat-chip .step-btn:hover {border-color: var(--tone); color: var(--tone)}
+.gem {
+  grid-area: gem; width: clamp(42px, 3.8vw, 58px); aspect-ratio: 1;
+  background: url(gems.webp) left center / 300% auto no-repeat; filter: drop-shadow(0 3px 4px #09091444);
+}
+.mana .gem {background-position: center}
+.energy .gem {background-position: right center}
+.combat-bar {grid-area: bar; margin-top: 15px; height: 7px; background: color-mix(in srgb,var(--tone) 13%,var(--field)); border-radius: 5px}
+.combat-bar-fill {
+  width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--bar-color, var(--accent)), var(--tone));
+  transition: width .15s ease;
+}
+.combat-chip-toggle {height: 26px; width: 26px; color: var(--muted); font-size: 11px}
+.combat-chip-toggle[aria-expanded=true], .is-open #combatModeChevron {transform: rotate(180deg)}
+.combat-quick-row {display: none; grid-area: quick; gap: 4px; margin-top: 12px; flex-wrap: wrap}
+.is-expanded .combat-quick-row {display: flex}
+.combat-quick-btn, .combat-chip-overheal, .combat-state-btn, .combat-mini-btn {
+  flex: 1; background: var(--raised); border: 1px solid var(--line); border-radius: 8px; padding: 7px;
+  color: var(--ink); font-size: 13px; font-weight: 700; min-width: 33px;
+}
+.combat-quick-btn, .combat-mini-btn--hit {color: var(--danger)}
+.combat-quick-btn.is-heal {color: var(--success)}
+.combat-quick-row button:hover, .combat-mini-btn:hover, .combat-state-btn:hover {border-color: currentColor}
+.combat-float {position: absolute; left: 40%; top: 10px; font-weight: 800; font-size: 21px; color: var(--tone); animation: float-up .8s both; pointer-events: none}
+.combat-float.heal {color: var(--success)}
+@keyframes float-up {to {transform: translateY(-35px); opacity: 0}}
+.combat-chip:is(.is-hit,.is-heal-flash,.is-mana-flash,.is-energy-flash) {animation: flash .4s}
+@keyframes flash {45% {box-shadow: inset 0 0 0 1px var(--tone)}}
+.combat-mode-card {scroll-margin-top: calc(var(--bar) + 72px)}
+.combat-mode-card > .card-body {padding-block: 12px}
+.combat-mode-head, .combat-mode-toggle {display: flex; align-items: center; gap: 14px}
+.combat-mode-toggle {flex: 1; text-align: left; min-height: 42px; color: var(--accent)}
+.combat-mode-toggle .section-title {margin: 0}
+.combat-mode-toggle:hover .section-title {color: var(--accent)}
+#combatModeSummary {font-size: 13px; font-weight: 600; color: var(--muted); padding-left: 18px; border-left: 1px solid var(--line)}
+#combatModeChevron {margin-left: auto; font-size: 16px; transition: transform .2s}
+#btnCombatCompact {font-size: 12px}
+#btnCombatCompact[aria-pressed=true], #btnBattle {background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent)}
+.combat-mode-body {padding: 16px 0 6px; margin-top: 10px; border-top: 1px solid var(--line)}
+.combat-hud-row {align-items: stretch}
+.combat-hud-row .combat-chip {display: flex; justify-content: center; flex-direction: column; text-align: center; gap: 8px}
+.combat-chip-body {display: flex; align-items: center; justify-content: space-around; gap: 5px}
+.combat-chip-title, .combat-state-meta {font-size: 12px; color: var(--muted)}
+.combat-chip-val {font-size: 20px; font-weight: 750; overflow-wrap: anywhere}
+.armor-clickable {cursor: pointer}
+.armor-clickable:hover {border-color: var(--accent-line)}
+.ap .combat-bar {margin-top: 0; height: 4px}
+.combat-inner-tabs {display: flex; overflow: auto; margin: 18px 0; gap: 5px; border-bottom: 1px solid var(--line)}
+.combat-inner-tab {padding: 10px 12px; font-weight: 650; color: var(--muted); border-bottom: 2px solid transparent}
+.combat-inner-tab.active {color: var(--accent); border-color: currentColor}
+.combat-meta-head, .combat-states-head, .combat-turn-actions, .combat-battle-row, .combat-battle-actions,
+.combat-actions-row, .combat-state-chip, .combat-state-actions {display: flex; align-items: center; gap: 8px; flex-wrap: wrap}
+.combat-meta-head, .combat-states-head, .combat-battle-row {justify-content: space-between}
+.combat-search {flex: 1 1 160px}
+.combat-state-chip, .combat-log-item, .combat-round-badge {border: 1px solid var(--line); background: var(--field); padding: 10px 12px; border-radius: 9px; font-size: 13px; overflow-wrap: anywhere}
+.combat-round-badge {color: var(--accent)}
+.combat-state-actions {margin-left: auto}
+.combat-log, .combat-states-list {display: grid; gap: 7px}
+.combat-log-empty {color: var(--muted)}
+.combat-log-item:is(.damage,.error) {color: var(--danger)}
+.combat-log-item.heal {color: var(--success)}
+.combat-log-item.mana {color: var(--blue)}
+.combat-mini-actions {display: grid; grid-template-columns: repeat(4,1fr); gap: 9px}
+.combat-mini-btn {min-height: 41px}
+.combat-mini-btn i {margin-right: 4px}
+.combat-mode-body.is-compact :is(.combat-inner-tabs,.combat-meta-block,.combat-panel:not(.combat-panel-actions)) {display: none}
+.combat-mode-body.is-compact .combat-panel-actions {display: block !important}
+@media (min-width: 721px) and (max-width: 1160px) {
+  .vitals .combat-chip {column-gap: 7px; padding: 12px 12px 16px}
+  .gem {width: 36px}
+  .vital-value strong {font-size: 22px}
+  .vital-title {font-size: 12px}
+  .vital-actions {gap: 4px}
+  .vitals .step-btn {width: 30px}
+}
+@media (max-width: 720px) {
+  .vitals {gap: 8px}
+  .vitals .combat-chip {
+    grid-template-columns: minmax(0,1fr); grid-template-areas: "gem" "title" "value" "bar" "controls" "quick";
+    text-align: center; border-radius: 12px; padding: 10px;
+  }
+  .gem {justify-self: center; width: 34px}
+  .vital-title {font-size: 12px; justify-content: center; padding-block: 4px}
+  .vital-value {font-size: 13px}
+  .vital-value strong {font-size: 20px}
+  .vital-actions {margin-top: 11px; gap: 5px}
+  .combat-chip-toggle {position: absolute; top: 0; right: 0}
+  .vitals .step-btn {flex: 1; min-width: 0; font-size: 18px}
+  .combat-bar {margin-top: 10px; height: 5px}
+  .combat-mode-head {gap: 8px}
+  .combat-mode-toggle {display: grid; grid-template-columns: auto 1fr auto; gap: 5px 8px}
+  .combat-mode-toggle .section-title {font-size: 21px}
+  .combat-mode-toggle svg {width: 21px; height: 21px}
+  #combatModeSummary {grid-column: 1/3; padding: 0; border: 0; font-size: 11px}
+  #combatModeChevron {grid-column: 3; grid-row: 1/3; font-size: 13px}
+  #btnCombatCompact {padding: 6px 8px; font-size: 11px}
+  .combat-hud-row {grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px}
+  .combat-hud-row .combat-chip {padding: 9px}
+  .combat-hud-row .armor-clickable {grid-column: 1/-1; flex-direction: row; align-items: center}
+  .combat-chip-val {font-size: 15px}
+  .combat-inner-tab {font-size: 12px; padding: 10px 7px}
+  .combat-mini-actions {grid-template-columns: repeat(2,minmax(0,1fr))}
+  .combat-mini-btn {font-size: 12px}
+}
+@media (max-width: 370px) {
+  .vitals .combat-chip {padding: 8px 6px}
+  .combat-mode-card .card-body {padding: 10px}
+  .combat-mode-toggle .section-title {font-size: 18px}
+  .combat-mode-toggle {gap: 3px}
+  .combat-hud-row .step-btn {width: 28px}
+}
+
+/* Passive readout for the rest of the sheet, including spells and abilities. */
+.resource-summary {
+  display: flex; padding: 21px 24px; gap: clamp(18px, 3.2vw, 54px); align-items: center;
+  background: linear-gradient(90deg, #121620 0%, #11141fec 40%, #10121e75 74%, #181b2615),
+              url(twilight.webp) right 43% / 62% auto no-repeat, #11141f;
+  box-shadow: inset 0 0 0 1px #eccc903d; border-radius: 15px; color: #fff;
+  margin-bottom: var(--gap);
+}
+.resource-summary > div {
+  display: grid; align-items: center; grid-template-areas: "gem label" "gem quantity";
+  column-gap: 10px; min-width: 0;
+}
+.resource-summary b {grid-area: quantity; font-variant-numeric: tabular-nums; overflow-wrap: anywhere}
+.resource-label {grid-area: label; color: #ded8ce; font-size: 12px}
+.resource-summary .gem {width: 33px}
+.resource-summary i {grid-area: gem; font-size: 28px; color: #e6bc7a}
+@media (max-width: 720px) {
+  .resource-summary {gap: 0; display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); padding: 10px 0;
+    background-image: linear-gradient(90deg, #121620d9, #10121eab), url(twilight.webp); background-size: cover}
+  .resource-summary > div {grid-template-areas: "gem" "label" "quantity"; justify-items: center; text-align: center}
+  .resource-label {font-size: 11px; margin-block: 4px 1px}
+  .resource-summary .gem {width: 23px}
+  .resource-summary i {font-size: 23px}
+  .resource-summary b {font-size: 13px}
+}

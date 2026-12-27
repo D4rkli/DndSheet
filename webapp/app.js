@@ -87,7 +87,8 @@ function activeTabs() {
       ? state.sheet.template.config.tabs
       : DEFAULT_TABS;
 
-  return Array.from(new Set(base));
+  const known = DEFAULT_TABS.filter(tab => base.includes(tab));
+  return known.length ? known : DEFAULT_TABS;
 }
 
 function applyTemplateToUI() {
@@ -101,7 +102,7 @@ function applyTemplateToUI() {
 
   const cur = document.querySelector("#tabs .nav-link.active")?.dataset?.tab;
   if (cur && !allowed.has(cur)) {
-    tabSwitch("main");
+    tabSwitch(activeTabs()[0]);
   } else {
     updateFab();
   }
@@ -114,7 +115,7 @@ function tabsCheckboxesHtml(checkedTabs) {
       (t) =>
         `<div class="form-check">
           <input class="form-check-input" type="checkbox" id="tpl_tab_${t}" ${checked.has(t) ? "checked" : ""}>
-          <label class="form-check-label" for="tpl_tab_${t}">${t}</label>
+          <label class="form-check-label" for="tpl_tab_${t}">${document.querySelector(`#tabs [data-tab="${t}"] span`).textContent}</label>
         </div>`
     )
     .join("");
@@ -166,7 +167,7 @@ async function renderCampaignsModal() {
   const root = el("campaignsList");
   root.innerHTML = "";
   if (!state.campaigns || state.campaigns.length === 0) {
-    root.innerHTML = `<div class="muted">Компаний нет. Создай или присоединись по коду ниже.</div>`;
+    root.innerHTML = `<div class="muted">Кампаний нет. Создай или присоединись по коду ниже.</div>`;
     return;
   }
 
@@ -201,7 +202,7 @@ async function renderCampaignsModal() {
         }
       });
       row.querySelector("button[data-act='delete']").addEventListener("click", async () => {
-        if (!confirm(`Удалить компанию «${c.name}»? Персонажи не удалятся, только отвяжутся от неё.`)) return;
+        if (!confirm(`Удалить кампанию «${c.name}»? Персонажи не удалятся, только отвяжутся от неё.`)) return;
         await api(`/campaigns/${c.id}`, { method: "DELETE" });
         await loadCampaigns();
         await renderCampaignsModal();
@@ -209,7 +210,7 @@ async function renderCampaignsModal() {
       });
     } else {
       row.querySelector("button[data-act='leave']").addEventListener("click", async () => {
-        if (!confirm(`Выйти из компании «${c.name}»?`)) return;
+        if (!confirm(`Выйти из кампании «${c.name}»?`)) return;
         await api(`/campaigns/${c.id}/leave`, { method: "DELETE" });
         await loadCampaigns();
         await renderCampaignsModal();
@@ -265,7 +266,7 @@ function populateMessageTargets(campaignId) {
   const targetSel = el("msgTargetSelect");
   if (!targetSel) return;
   const campaign = (state.campaigns || []).find((c) => c.id === Number(campaignId));
-  targetSel.innerHTML = `<option value="">Всей компании</option>`;
+  targetSel.innerHTML = `<option value="">Всей кампании</option>`;
   (campaign?.members || []).forEach((m) => {
     const opt = document.createElement("option");
     opt.value = m.user_id;
@@ -291,7 +292,7 @@ async function renderMessagesModal() {
 
   const myCampaigns = state.campaigns || [];
   if (myCampaigns.length === 0) {
-    root.innerHTML = `<div class="muted">Ты не состоишь ни в одной компании.</div>`;
+    root.innerHTML = `<div class="muted">Ты не состоишь ни в одной кампании.</div>`;
     return;
   }
 
@@ -310,7 +311,7 @@ async function renderMessagesModal() {
     all.forEach((m) => {
       const row = document.createElement("div");
       row.className = `item message-item${m.is_unread ? " is-unread" : ""}`;
-      const who = m.target_name ? `лично ${escapeHtml(m.target_name)}` : "всей компании";
+      const who = m.target_name ? `лично ${escapeHtml(m.target_name)}` : "всей кампании";
       const time = new Date(m.created_at).toLocaleString();
       row.innerHTML = `
         <div class="item-head">
@@ -356,6 +357,7 @@ function updateGroupBattleTabVisibility() {
   if (!tabBtn) return;
   const campaignId = state.sheet?.character?.campaign_id;
   tabBtn.classList.toggle("d-none", !campaignId);
+  if (!campaignId && tabBtn.classList.contains("active")) setCombatInnerTab("actions");
   if (campaignId) {
     renderGroupBattlePanel();
   }
@@ -499,14 +501,17 @@ el("btnCreateTpl")?.addEventListener("click", async () => {
 });
 
 function setStatus(text) {
-  const node = el("statusText");
-  if (node) node.textContent = text;
-  else el("status").textContent = text;
+  if (text.endsWith("✅")) {
+    showBattleToast(text.replace("✅", "").trim(), "success");
+    return;
+  }
+  el("statusText").textContent = text;
 }
 
 function setConnectionState(stateName) {
   const dot = el("statusDot");
   if (!dot) return;
+  dot.title = ({ ok: "Подключено", error: "Нет подключения" })[stateName] || "Подключение…";
   dot.classList.remove("status-dot--connecting", "status-dot--ok", "status-dot--error");
   dot.classList.add(`status-dot--${stateName}`);
 }
@@ -930,11 +935,7 @@ function updateMoneyPreview(coins) {
   const { gold = 0, silver = 0, copper = 0 } = coins || {};
   const totalCp = coinsToCp({ gold, silver, copper });
 
-  node.innerHTML = `
-    Всего: <b>${gold}</b> 🟡 · <b>${silver}</b> ⚪ · <b>${copper}</b> 🟤
-    <br>
-    Эквивалент: <b>${totalCp}</b> меди
-  `;
+  node.innerHTML = `Всего <b>${totalCp.toLocaleString("ru-RU")}</b> меди`;
 }
 
 let moneyInputsWired = false;
@@ -978,10 +979,11 @@ function fillInput(id, value) {
 }
 
 function tabSwitch(name, direction = 0) {
-  console.log("tabSwitch ->", name);
 
   document.querySelectorAll("#tabs .nav-link").forEach((b) => {
-    b.classList.toggle("active", b.dataset.tab === name);
+    const selected = b.dataset.tab === name;
+    b.classList.toggle("active", selected);
+    b.setAttribute("aria-pressed", String(selected));
   });
 
   document.querySelectorAll("section.tab").forEach((section) => {
@@ -998,6 +1000,13 @@ function tabSwitch(name, direction = 0) {
   if (direction > 0) activeSection.classList.add("tab-anim-next");
   else if (direction < 0) activeSection.classList.add("tab-anim-prev");
   activeSection.classList.remove("d-none");
+  el("resourceSummary").classList.toggle("d-none", name === "main");
+  const tabs = el("tabs");
+  const current = tabs.querySelector(".active");
+  if (current && tabs.scrollWidth > tabs.clientWidth) {
+    tabs.scrollLeft = current.offsetLeft - (tabs.clientWidth - current.offsetWidth) / 2;
+  }
+  window.scrollTo(0, 0);
   updateFab();
 }
 
@@ -1043,11 +1052,11 @@ function buildStatInputs(containerId, fields) {
 
     // остальные статы как раньше
     div.innerHTML = `
-      <label class="form-label">${label}</label>
+      <label class="form-label" for="stat_${key}">${label}</label>
       <div class="stepper stepper-stat">
-        <button class="btn btn-outline-light step-btn" type="button" data-step="-1">−</button>
-        <input class="form-control num stat-num" type="number" step="1" data-key="${key}" />
-        <button class="btn btn-outline-light step-btn" type="button" data-step="+1">+</button>
+        <button class="btn btn-outline-light step-btn" type="button" aria-label="${label} −1" data-step="-1">−</button>
+        <input id="stat_${key}" class="form-control num stat-num" type="number" step="1" data-key="${key}" />
+        <button class="btn btn-outline-light step-btn" type="button" aria-label="${label} +1" data-step="+1">+</button>
       </div>
     `;
     wrap.appendChild(div);
@@ -1096,7 +1105,15 @@ function renderList(containerId, rows, onDelete, opts = {}) {
   if (!root) return;
   root.innerHTML = "";
   if (!rows || rows.length === 0) {
-    root.innerHTML = `<div class="muted">Пусто.</div>`;
+    const empty = {
+      invList: "В рюкзаке пока нет предметов.",
+      spellsList: "Здесь появятся выученные заклинания.",
+      abilitiesList: "У персонажа пока нет активных способностей.",
+      passiveAbilitiesList: "У персонажа пока нет пассивных умений.",
+      statesList: "На персонажа не действуют состояния.",
+      summonsList: "У персонажа пока нет призванных существ.",
+    };
+    root.innerHTML = `<div class="muted">${empty[containerId] || "Ничего не найдено."}</div>`;
     return;
   }
 
@@ -1108,6 +1125,10 @@ function renderList(containerId, rows, onDelete, opts = {}) {
     const title = escapeHtml(r.title || r.name || "");
     const preview = r.preview || "";
     const details = escapeHtml(r.details || r.description || "");
+    if (details) {
+      card.tabIndex = 0;
+      card.setAttribute("aria-expanded", "false");
+    }
 
     card.innerHTML = `
       <div class="item-head">
@@ -1152,14 +1173,10 @@ function renderList(containerId, rows, onDelete, opts = {}) {
     // раскрытие по тапу по карточке (кроме кнопки delete)
     card.addEventListener("click", (e) => {
       const actBtn = e.target.closest("button[data-act]");
-      if (actBtn) return;
+      if (actBtn || !details) return;
 
       const d = card.querySelector(".item-details");
-      const caret = card.querySelector(".item-caret");
-      const isHidden = d.classList.contains("d-none");
-      d.classList.toggle("d-none");
-      caret.classList.toggle("bi-chevron-down", isHidden);
-      caret.classList.toggle("bi-chevron-up", !isHidden);
+      card.setAttribute("aria-expanded", String(!d.classList.toggle("d-none")));
     });
 
     const delBtn = card.querySelector("button[data-act='delete']");
@@ -1474,7 +1491,7 @@ el("btnCampaigns")?.addEventListener("click", async () => {
 
 el("btnCreateCampaign")?.addEventListener("click", async () => {
   const name = el("campName").value.trim();
-  if (!name) return alert("Название компании обязательно");
+  if (!name) return alert("Название кампании обязательно");
   await api(`/campaigns`, { method: "POST", body: JSON.stringify({ name }) });
   el("campName").value = "";
   await loadCampaigns();
@@ -1512,7 +1529,7 @@ el("btnSendMessage")?.addEventListener("click", async () => {
   const campaignId = el("msgCampaignSelect").value;
   const targetRaw = el("msgTargetSelect").value;
   const text = el("msgText").value.trim();
-  if (!campaignId) return alert("Нет компании для отправки");
+  if (!campaignId) return alert("Нет кампании для отправки");
   if (!text) return alert("Введи текст сообщения");
 
   await api(`/campaigns/${campaignId}/messages`, {
@@ -1749,7 +1766,10 @@ el("f_campaign")?.addEventListener("change", async () => {
     method: "PATCH",
     body: JSON.stringify({ campaign_id: raw ? Number(raw) : null }),
   });
-  setStatus("Компания обновлена ✅");
+  if (id !== currentChId() || state.sheet?.character?.id !== id) return;
+  state.sheet.character.campaign_id = raw ? Number(raw) : null;
+  updateGroupBattleTabVisibility();
+  setStatus("Кампания обновлена ✅");
   await loadCharacters();
 });
 
@@ -1757,7 +1777,8 @@ function updateThemeToggleIcon() {
   const icon = document.querySelector("#btnThemeToggle i");
   if (!icon) return;
   const isLight = window.dndTheme?.get() === "light";
-  icon.className = isLight ? "bi bi-sun" : "bi bi-moon-stars";
+  icon.className = isLight ? "bi bi-moon-stars" : "bi bi-sun";
+  el("btnThemeToggle").title = isLight ? "Включить тёмную тему" : "Включить светлую тему";
 }
 
 updateThemeToggleIcon();
@@ -1769,7 +1790,6 @@ el("btnThemeToggle")?.addEventListener("click", () => {
 
 if (!tgInitData()) {
   el("btnLogout")?.classList.remove("d-none");
-  el("btnLogoutVisible")?.classList.remove("d-none");
 }
 
 async function doLogout() {
@@ -1781,7 +1801,29 @@ async function doLogout() {
 }
 
 el("btnLogout")?.addEventListener("click", doLogout);
-el("btnLogoutVisible")?.addEventListener("click", doLogout);
+el("createFirst").addEventListener("click", () => el("btnNew").click());
+el("editHero").addEventListener("click", () => {
+  document.querySelector(".profile-panel").scrollIntoView({ block: "start" });
+  el("f_name").focus({ preventScroll: true });
+});
+document.querySelectorAll("[data-shortcut]").forEach(button => {
+  button.addEventListener("click", () => el(button.dataset.shortcut).click());
+});
+document.addEventListener("keydown", event => {
+  if ((event.key === "Enter" || event.key === " ") &&
+      event.target.matches(".item[tabindex], .equip-card, .armor-clickable")) {
+    event.preventDefault();
+    event.target.click();
+  }
+});
+
+// Keep the existing manual save close by while editing the character sheet.
+el("tab-main").addEventListener("input", event => {
+  if (event.target.id.startsWith("f_") &&
+      !["f_xp_add", "f_campaign", "f_ap_current", "f_level_up_rules"].includes(event.target.id)) {
+    document.querySelector(".save-row").classList.add("is-dirty");
+  }
+});
 
 el("characterSelect").addEventListener("change", async (e) => {
   state.chId = Number(e.target.value);
@@ -1836,14 +1878,13 @@ el("btnNew").addEventListener("click", () => {
       const name = document.getElementById("newName").value.trim();
       if (!name) throw new Error("Введите имя");
       const tplId = document.getElementById("newTpl").value;
-      if (tplId) {
-        await api(`/templates/${tplId}/create-character`, { method: "POST", body: JSON.stringify({ name }) });
-        // автоматически применим этот шаблон к интерфейсу
-        setActiveTemplateId(Number(tplId));
-      } else {
-        await api(`/characters`, { method: "POST", body: JSON.stringify({ name }) });
-      }
+      const path = tplId ? `/templates/${tplId}/create-character` : "/characters";
+      const result = await api(path, { method: "POST", body: JSON.stringify({ name }) });
+      state.chId = result.character_id ?? result.id;
+      if (tplId) setActiveTemplateId(Number(tplId));
       await loadCharacters();
+      await loadSheet();
+      tabSwitch(activeTabs()[0]);
     }
   );
 });
@@ -1895,9 +1936,11 @@ async function saveMain(extra = {}) {
   Object.keys(payload).forEach((k) => payload[k] === null && delete payload[k]);
 
   const id = currentChId();
+  if (!id) return;
   await api(`/characters/${id}`, { method: "PATCH", body: JSON.stringify(payload) });
-  setStatus("Сохранено ✅");
+  if (currentChId() !== id) return;
   await loadSheet(false);
+  setStatus("Сохранено ✅");
 }
 
 let combatAutosaveTimer = null;
@@ -1905,10 +1948,11 @@ let combatAutosaveTimer = null;
 function scheduleCombatAutosave(extra = {}) {
   clearTimeout(combatAutosaveTimer);
 
+  const characterId = currentChId();
   combatAutosaveTimer = setTimeout(async () => {
+    if (!characterId || currentChId() !== characterId) return;
     try {
       await saveMain(extra);
-      setStatus("Боевой HUD сохранён ✅");
     } catch (e) {
       console.error("Combat autosave failed:", e);
       setStatus("Ошибка автосохранения");
@@ -1927,7 +1971,7 @@ const personalityFields = [
   { key: "fearlessness", label: "Бесстрашие" },
   { key: "confidence", label: "Уверенность" },
   { key: "humor", label: "Точность" },
-  { key: "emotionality", label: "Эмоц." },
+  { key: "emotionality", label: "Эмоциональность" },
   { key: "sociability", label: "Общительность" },
   { key: "responsibility", label: "Ответственность" },
   { key: "intimidation", label: "Запугивание" },
@@ -2051,6 +2095,8 @@ function renderEquipUI() {
 
     const card = document.createElement("div");
     card.className = "equip-card";
+    card.tabIndex = 0;
+    card.setAttribute("role", "button");
 
     card.innerHTML = `
       <div class="equip-top">
@@ -2107,8 +2153,8 @@ const equipIcons = {
   legs: "bi-person-walking",      // Ноги
   feet: "bi-arrow-down-circle",   // Ступни (условно, но читаемо)
 
-  weapon1: "bi-sword",            // Оружие 1
-  weapon2: "bi-sword",            // Оружие 2
+  weapon1: "bi-crosshair",            // Оружие 1
+  weapon2: "bi-crosshair",            // Оружие 2
   belt: "bi-bag",                 // Пояс
 
   ring1: "bi-gem",
@@ -2366,8 +2412,8 @@ el("btnSaveCustom")?.addEventListener("click", async () => {
   const id = currentChId();
   if (!id) return;
   await api(`/characters/${id}/custom`, { method: "PATCH", body: JSON.stringify({ values: readCustomFields() }) });
-  setStatus("Сохранено ✅");
   await loadSheet(false);
+  setStatus("Сохранено ✅");
   updateFab();
 });
 
@@ -2608,7 +2654,8 @@ function renderAccountBadge() {
     return;
   }
   const label = me.username ? `@${me.username}` : (me.display_name || "Аккаунт");
-  badge.innerHTML = `<i class="bi bi-check-circle-fill account-badge-icon"></i> ${escapeHtml(label)}`;
+  badge.textContent = label;
+  el("menuAccount").textContent = label;
   badge.classList.remove("d-none");
 }
 
@@ -2633,7 +2680,7 @@ function renderCampaignSelectOptions() {
   const sel = el("f_campaign");
   if (!sel) return;
   const current = sel.value;
-  sel.innerHTML = `<option value="">— нет —</option>`;
+  sel.innerHTML = `<option value="">Без кампании</option>`;
   state.campaigns.forEach((c) => {
     const opt = document.createElement("option");
     opt.value = c.id;
@@ -2654,11 +2701,11 @@ async function loadCharacters() {
   own.forEach((c) => {
     const opt = document.createElement("option");
     opt.value = c.id;
-    opt.textContent = `${c.name} (lvl ${c.level})`;
+    opt.textContent = `${c.name} · ур. ${c.level}`;
     sel.appendChild(opt);
   });
 
-  // персонажи из компаний, где я ДМ — сгруппированы по владельцу, чтобы
+  // персонажи из кампаний, где я ДМ — сгруппированы по владельцу, чтобы
   // не путать со своими персонажами в том же выпадающем списке
   const byOwner = new Map();
   dmVisible.forEach((c) => {
@@ -2672,7 +2719,7 @@ async function loadCharacters() {
     chars.forEach((c) => {
       const opt = document.createElement("option");
       opt.value = c.id;
-      opt.textContent = `${c.name} (lvl ${c.level})`;
+      opt.textContent = `${c.name} · ур. ${c.level}`;
       group.appendChild(opt);
     });
     sel.appendChild(group);
@@ -2687,14 +2734,19 @@ async function loadCharacters() {
 
 async function loadSheet(showStatus = true) {
   const id = currentChId();
+  document.body.classList.toggle("is-empty-sheet", !id);
   if (!id) {
-    setStatus("Создай персонажа 👆");
+    state.sheet = null;
+    setStatus("");
+    document.body.classList.remove("is-loading");
     setConnectionState("ok"); // приложение загрузилось, персонажей просто пока нет
     return;
   }
 
   if (showStatus) setStatus("Загрузка…");
-  state.sheet = await api(`/characters/${id}/sheet`);
+  const sheet = await api(`/characters/${id}/sheet`);
+  if (id !== currentChId()) return;
+  state.sheet = sheet;
 
   // template attached to character (server). If absent, keep UI template from localStorage
   if (state.sheet?.template?.id) setActiveTemplateId(Number(state.sheet.template.id));
@@ -2703,6 +2755,10 @@ async function loadSheet(showStatus = true) {
 
 
   const ch = state.sheet.character;
+  const option = el("characterSelect").selectedOptions[0];
+  if (option) option.textContent = `${ch.name} · ур. ${ch.level}`;
+  const entry = state.characters.find(c => c.id === id);
+  if (entry) Object.assign(entry, { name: ch.name, level: ch.level });
   fillInput("f_name", ch.name);
   fillInput("f_race", ch.race);
   fillInput("f_klass", ch.klass);
@@ -2718,6 +2774,7 @@ async function loadSheet(showStatus = true) {
   fillInput("f_gold", ch.gold);
   fillInput("f_silver", ch.silver);
   fillInput("f_copper", ch.copper);
+  updateMoneyPreview(ch);
 
   fillInput("f_hp", ch.hp);
   fillInput("f_hp_max", ch.hp_max);
@@ -2751,7 +2808,7 @@ async function loadSheet(showStatus = true) {
     "invList",
     (state.sheet.items || []).map((it) => ({
       ...it,
-      preview: `${(it.qty ?? 1) > 1 ? `x${it.qty}` : ""}${it.stats ? `${(it.qty ?? 1) > 1 ? " · " : ""}${it.stats}` : ""}`.trim(),
+      preview: `${(it.qty ?? 1) > 1 ? `x${it.qty}` : ""}${it.stats ? `${(it.qty ?? 1) > 1 ? " · " : ""}${escapeHtml(it.stats)}` : ""}`.trim(),
     })),
     async (it) => {
       await api(`/characters/${id}/items/${it.id}`, { method: "DELETE" });
@@ -2907,6 +2964,8 @@ async function loadSheet(showStatus = true) {
   renderCombatStates();
   renderCombatRound();
   renderCombatLog();
+  document.body.classList.remove("is-loading");
+  document.querySelector(".save-row").classList.remove("is-dirty");
   setStatus("");
   setConnectionState("ok");
 }
@@ -2924,15 +2983,15 @@ function formatCostPretty(costStr) {
 function formatSpellPreview(spell) {
   const parts = [
     spell.level !== undefined && spell.level !== null
-      ? `<span class="spell-meta"><span>✨</span><span>lvl ${escapeHtml(spell.level)}</span></span>`
+      ? `<span class="spell-meta"><i class="bi bi-stars"></i><span>Ур. ${escapeHtml(spell.level)}</span></span>`
       : "",
 
     spell.range
-      ? `<span class="spell-meta"><span>🎯</span><span>${escapeHtml(spell.range)}</span></span>`
+      ? `<span class="spell-meta"><i class="bi bi-bullseye"></i><span>${escapeHtml(spell.range)}</span></span>`
       : "",
 
     spell.duration
-      ? `<span class="spell-meta"><span>⏳</span><span>${escapeHtml(spell.duration)}</span></span>`
+      ? `<span class="spell-meta"><i class="bi bi-hourglass-split"></i><span>${escapeHtml(spell.duration)}</span></span>`
       : "",
 
     spell.cost
@@ -2940,7 +2999,7 @@ function formatSpellPreview(spell) {
       : "",
 
     spell.ap_cost
-      ? `<span class="spell-meta spell-meta--cost">⚡ ${escapeHtml(spell.ap_cost)} ОД</span>`
+      ? `<span class="spell-meta spell-meta--cost"><i class="bi bi-lightning"></i> ${escapeHtml(spell.ap_cost)} ОД</span>`
       : "",
   ].filter(Boolean);
 
@@ -3015,10 +3074,10 @@ function updateCharacterHero() {
   const ch = state.sheet?.character;
   if (!ch) return;
 
-  const name = String(el("f_name")?.value || ch.name || "Без имени").trim();
-  const race = String(el("f_race")?.value || ch.race || "—").trim() || "—";
-  const klass = String(el("f_klass")?.value || ch.klass || "—").trim() || "—";
-  const gender = el("f_gender")?.value || ch.gender || "";
+  const name = el("f_name").value.trim();
+  const race = el("f_race").value.trim();
+  const klass = el("f_klass").value.trim();
+  const gender = el("f_gender").value;
   const level = Number(el("f_level")?.value || ch.level || 1);
   const xp = Number(el("f_xp")?.value || ch.xp || 0);
 
@@ -3030,11 +3089,16 @@ function updateCharacterHero() {
   const heroXp = el("heroCharacterXp");
 
   if (heroName) heroName.textContent = name || "Без имени";
-  if (heroRace) heroRace.textContent = race;
-  if (heroClass) heroClass.textContent = klass;
-  if (heroGender) heroGender.textContent = formatGenderLabel(gender);
+  heroRace.textContent = race || (!klass && !gender ? "Укажите расу и класс в разделе «О персонаже»" : "");
+  heroClass.textContent = klass;
+  heroGender.textContent = gender ? formatGenderLabel(gender) : "";
   if (heroLevel) heroLevel.textContent = String(level || 1);
-  if (heroXp) heroXp.textContent = String(xp || 0);
+  const target = getXpPerLevel();
+  el("xpFill").parentElement.hidden = !target;
+  heroXp.textContent = target
+    ? `${xp.toLocaleString("ru-RU")} / ${target.toLocaleString("ru-RU")} XP`
+    : `${xp.toLocaleString("ru-RU")} XP`;
+  el("xpFill").style.width = target ? `${Math.max(0, Math.min(100, 100 * xp / target))}%` : "0%";
 }
 
 function fillMoneyInputsFromState() {
@@ -3060,7 +3124,6 @@ async function boot() {
     wireMessagesPolling();
     wireGroupBattlePolling();
     await loadCharacters();
-    if (state.characters.length === 0) setStatus("Персонажей нет. Создай нового 👆");
     await loadSheet();
 
     loadBattleUiState();
@@ -3110,21 +3173,15 @@ async function boot() {
       // чтобы "осталось до уровня" обновлялось при правке XP и XP-per-level
       el("f_xp")?.addEventListener("input", updateXpToNextUI);
       el("f_xp_per_level")?.addEventListener("input", updateXpToNextUI);
-      ["f_name", "f_race", "f_klass", "f_gender", "f_level", "f_xp"].forEach((id) => {
+      ["f_name", "f_race", "f_klass", "f_gender", "f_level", "f_xp", "f_xp_per_level"].forEach((id) => {
         el(id)?.addEventListener("input", updateCharacterHero);
         el(id)?.addEventListener("change", updateCharacterHero);
       });
 
-      tabSwitch("main");
-      // Desktop's middle column shares one slot between Инв./Закл./Способ./
-      // Сост./Призывы/Экип./Поля — "main" alone would leave it empty since
-      // #tab-main is a permanently-visible column there, not a real tab.
-      if (window.matchMedia("(min-width: 1024px)").matches) {
-        tabSwitch("inv");
-      }
+    tabSwitch(activeTabs()[0]);
   } catch (e) {
     console.error(e);
-    setStatus("Ошибка");
+    setStatus("Не удалось загрузить лист. Обновите страницу.");
     setConnectionState("error");
     alert(e.message);
   }
@@ -3216,32 +3273,6 @@ document.addEventListener("click", (e) => {
 
   overfillResource(targetId, amount);
 });
-
-// =========================
-// Collapsing header on scroll
-// =========================
-(function () {
-  const header = document.querySelector(".topbar");
-  if (!header) return;
-
-  let lastScroll = 0;
-  // separate collapse/expand thresholds (hysteresis) so scroll jitter right
-  // around one boundary doesn't flip the class back and forth rapidly
-  const collapseAt = 80;
-  const expandAt = 20;
-
-  window.addEventListener("scroll", () => {
-    const current = window.scrollY;
-
-    if (current > collapseAt && current > lastScroll) {
-      header.classList.add("is-collapsed");
-    } else if (current < expandAt) {
-      header.classList.remove("is-collapsed");
-    }
-
-    lastScroll = current;
-  }, { passive: true });
-})();
 
 // ===== Конструктор вкладок =====
 
@@ -3714,6 +3745,7 @@ function showBattleToast(text, kind = "info") {
   if (!node) {
     node = document.createElement("div");
     node.id = "battleToast";
+    node.setAttribute("role", "status");
     node.className = "battle-toast";
     document.body.appendChild(node);
   }
@@ -3730,7 +3762,7 @@ function showBattleToast(text, kind = "info") {
 function updateBattleButton() {
   const btn = el("btnBattle");
   if (!btn) return;
-  btn.textContent = state.inBattle ? "🛑 Закончить бой" : "⚔️ Начать бой";
+  btn.textContent = state.inBattle ? "Закончить бой" : "Начать бой";
 }
 
 function startBattle() {
@@ -3774,8 +3806,7 @@ function focusBattleMode() {
   const card = document.querySelector(".combat-mode-card");
   if (!body || !card) return;
 
-  body.classList.remove("d-none");
-  card.classList.add("is-open");
+  setCombatOpen(true);
   setCombatInnerTab("actions");
   document.querySelector('[data-combat-tab="spells"]')?.click();
   card.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -3814,13 +3845,16 @@ function updateCombatHudFromSheet() {
   const energyRatio = energyMax > 0 ? Math.max(0, Math.min(100, (energy / energyMax) * 100)) : 0;
 
   const hpEl = el("hud_hp");
-  if (hpEl) hpEl.textContent = `${hp}/${hpMax}`;
+  hpEl.textContent = String(hp);
+  el("hud_hp_max").textContent = String(hpMax);
 
   const manaEl = el("hud_mana");
-  if (manaEl) manaEl.textContent = `${mana}/${manaMax}`;
+  manaEl.textContent = String(mana);
+  el("hud_mana_max").textContent = String(manaMax);
 
   const energyEl = el("hud_energy");
-  if (energyEl) energyEl.textContent = `${energy}/${energyMax}`;
+  energyEl.textContent = String(energy);
+  el("hud_energy_max").textContent = String(energyMax);
 
   const atkEl = el("hud_attack");
   if (atkEl) atkEl.textContent = String(atk);
@@ -3830,6 +3864,11 @@ function updateCombatHudFromSheet() {
 
   const apEl = el("hud_ap");
   if (apEl) apEl.textContent = `${apCurrent}/${apMax}`;
+
+  el("summaryHp").textContent = `${hp}/${hpMax}`;
+  el("summaryMana").textContent = `${mana}/${manaMax}`;
+  el("summaryEnergy").textContent = `${energy}/${energyMax}`;
+  el("summaryAp").textContent = `${apCurrent}/${apMax}`;
 
   const apRatio = apMax > 0 ? Math.max(0, Math.min(100, (apCurrent / apMax) * 100)) : 0;
   const apBar = el("hud_ap_bar");
@@ -4682,54 +4721,22 @@ function updateCombatModeSummary() {
   const node = el("combatModeSummary");
   if (!ch || !node) return;
 
-  const hp = Number(ch.hp || 0);
-  const hpMax = Number(ch.hp_max || 0);
+  const attack = Number(ch.attack || 0);
+  const armor = Number(ch.perm_armor || 0);
+  const bonus = Number(ch.temp_armor || 0);
+  node.textContent = `Урон ${attack}  ·  Броня ${armor}${bonus ? ` + ${bonus}` : ""}`;
+}
 
-  const mana = Number(ch.mana || 0);
-  const manaMax = Number(ch.mana_max || 0);
-
-  const energy = Number(ch.energy || 0);
-  const energyMax = Number(ch.energy_max || 0);
-
-  const atk = Number(ch.attack || 0);
-  const perm = Number(ch.perm_armor || 0);
-  const temp = Number(ch.temp_armor || 0);
-
-  node.textContent = `HP ${hp}/${hpMax} · Mana ${mana}/${manaMax} · Energy ${energy}/${energyMax} · DMG ${atk} · Armor ${perm}+${temp}`;
+function setCombatOpen(open) {
+  el("combatModeBody").classList.toggle("d-none", !open);
+  document.querySelector(".combat-mode-card").classList.toggle("is-open", open);
+  el("combatModeToggle").setAttribute("aria-expanded", String(open));
+  if (open) setBaseResourcesCollapsed(true);
 }
 
 function wireCombatModeCollapse() {
-  const toggle = el("combatModeToggle");
-  const body = el("combatModeBody");
-  const card = document.querySelector(".combat-mode-card");
-
-  if (!toggle || !body || !card) return;
-
-  let isOpen = false;
-
-  const setOpen = (open) => {
-    isOpen = open;
-    body.classList.toggle("d-none", !open);
-    card.classList.toggle("is-open", open);
-
-    if (open) {
-      setBaseResourcesCollapsed(true);
-    }
-  };
-
-  setOpen(false);
-
-  const onToggle = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setOpen(!isOpen);
-  };
-
-  toggle.addEventListener("click", onToggle);
-  toggle.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" || e.key === " ") {
-      onToggle(e);
-    }
+  el("combatModeToggle").addEventListener("click", () => {
+    setCombatOpen(el("combatModeBody").classList.contains("d-none"));
   });
 }
 
@@ -4745,14 +4752,7 @@ function wireCombatModeLongTap() {
     timer = setTimeout(() => {
       longTriggered = true;
 
-      const body = el("combatModeBody");
-      const card = document.querySelector(".combat-mode-card");
-
-      if (body && card) {
-        body.classList.remove("d-none");
-        card.classList.add("is-open");
-      }
-
+      setCombatOpen(true);
       setCombatInnerTab("actions");
       document.querySelector('[data-combat-tab="spells"]')?.click();
     }, 500);
@@ -4763,7 +4763,10 @@ function wireCombatModeLongTap() {
   };
 
   elToggle.addEventListener("touchstart", start, { passive: true });
-  elToggle.addEventListener("touchend", cancel);
+  elToggle.addEventListener("touchend", (event) => {
+    cancel();
+    if (longTriggered && event.cancelable) event.preventDefault();
+  }, { passive: false });
   elToggle.addEventListener("touchmove", cancel);
   elToggle.addEventListener("touchcancel", cancel);
 }
@@ -4775,6 +4778,7 @@ function setTopbarMenuOpen(open) {
 
   menu.classList.toggle("d-none", !open);
   btn.setAttribute("aria-expanded", open ? "true" : "false");
+  btn.setAttribute("aria-label", open ? "Закрыть меню" : "Открыть меню");
 }
 
 function wireTopbarMenu() {
@@ -4810,8 +4814,9 @@ function wireTopbarMenu() {
   });
 
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
+    if (e.key === "Escape" && !menu.classList.contains("d-none")) {
       setTopbarMenuOpen(false);
+      btn.focus();
     }
   });
 }
@@ -4859,6 +4864,7 @@ function wireCombatCompactMode() {
 
     const next = !body.classList.contains("is-compact");
     setCombatCompactMode(next);
+    setCombatOpen(true);
   });
 
   document.addEventListener("click", (e) => {
@@ -5083,6 +5089,7 @@ function setBaseResourcesCollapsed(collapsed) {
 
   block.classList.toggle("is-collapsed", !!collapsed);
   btn.textContent = collapsed ? "Развернуть" : "Свернуть";
+  btn.setAttribute("aria-expanded", String(!collapsed));
 
   try {
     localStorage.setItem("baseResourcesCollapsed", collapsed ? "1" : "0");
@@ -5169,7 +5176,8 @@ function wireCombatInnerTabs() {
   const tabs = document.querySelectorAll("[data-combat-inner-tab]");
   if (!tabs.length) return;
 
-  setCombatInnerTab(getCombatInnerTab());
+  const saved = getCombatInnerTab();
+  setCombatInnerTab(saved === "group" && !state.sheet?.character?.campaign_id ? "actions" : saved);
 
   tabs.forEach((tab) => {
     tab.addEventListener("click", (e) => {
@@ -5352,4 +5360,3 @@ el("btnFullRestore")?.addEventListener("click", () => {
   updateCombatHudFromSheet();
   scheduleCombatAutosave();
 });
-

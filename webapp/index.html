@@ -1,287 +1,277 @@
 <!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>DnD Sheet</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>%F0%9F%A7%99</text></svg>" />
-
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Лист персонажа · DnD Sheet</title>
+  <link rel="icon" href="d20.svg" type="image/svg+xml">
   <script src="theme.js?v=1"></script>
-
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="styles.css?v=228" />
-  <link rel="stylesheet" href="desktop.css?v=9" media="(min-width: 1024px)" />
-  <link rel="stylesheet" href="theme.css?v=11" />
-
-  <script src="https://telegram.org/js/telegram-web-app.js?v=204"></script>
+  <link rel="stylesheet" href="vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="vendor/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="vendor/fonts.css">
+  <link rel="stylesheet" href="theme.css?v=12">
+  <link rel="stylesheet" href="styles.css?v=229">
+  <link rel="stylesheet" href="desktop.css?v=10" media="(min-width: 1000px)">
+  <link rel="stylesheet" href="combat.css?v=1">
+  <link rel="stylesheet" href="collections.css?v=1">
+  <script defer src="https://telegram.org/js/telegram-web-app.js?v=204"></script>
+  <script defer src="vendor/bootstrap.bundle.min.js"></script>
+  <script defer src="app.js?v=225"></script>
 </head>
-<body>
-<div class="wrap">
+<body class="sheet-app is-loading">
   <header class="topbar">
-    <div class="d-flex align-items-center justify-content-between gap-2">
-      <div class="min-w-0">
-        <div class="app-title">🧙 Лист персонажа</div>
-        <div id="status" class="muted"><span id="statusText"></span></div>
+    <div class="topbar-inner">
+      <div class="brand"><img src="d20.svg" alt="" width="42" height="45"><span>DnD <b>Sheet</b></span></div>
+      <div class="character-picker">
+        <div class="character-select-wrap">
+          <i aria-hidden="true" class="bi bi-person-circle"></i>
+          <select id="characterSelect" class="form-select" aria-label="Выбрать персонажа"></select>
+        </div>
+        <button id="btnNew" class="btn btn-primary" type="button" aria-label="Новый персонаж">
+          <i aria-hidden="true" class="bi bi-plus-lg"></i> Новый<span> персонаж</span>
+        </button>
+      </div>
+      <div class="header-tools">
         <div class="account-status-row">
           <span id="statusDot" class="status-dot status-dot--connecting" title="Подключение…"></span>
-          <div id="accountBadge" class="muted account-badge d-none"></div>
+          <span id="accountBadge" class="account-badge d-none"></span>
         </div>
-      </div>
-      <div class="d-flex align-items-center gap-2">
-        <button id="btnThemeToggle" class="btn btn-sm btn-outline-light topbar-menu-btn" type="button" aria-label="Переключить тему">
-          <i class="bi bi-moon-stars"></i>
-        </button>
-        <button id="btnMessages" class="btn btn-sm btn-outline-light topbar-menu-btn position-relative" type="button" aria-label="Сообщения">
-          <i class="bi bi-envelope"></i>
+        <button id="btnThemeToggle" class="icon-btn" type="button" aria-label="Переключить тему" title="Переключить тему"><i aria-hidden="true" class="bi bi-moon-stars"></i></button>
+        <button id="btnMessages" class="icon-btn position-relative" type="button" aria-label="Сообщения" title="Сообщения">
+          <i aria-hidden="true" class="bi bi-envelope"></i>
           <span id="msgBadge" class="msg-badge d-none"></span>
         </button>
-        <button id="btnLogoutVisible" class="btn btn-sm btn-outline-light topbar-menu-btn d-none" type="button" aria-label="Выйти из аккаунта">
-          <i class="bi bi-box-arrow-right"></i>
-        </button>
       <div class="topbar-menu-wrap">
-        <button id="btnTopbarMenu" class="btn btn-sm btn-outline-light topbar-menu-btn" type="button" aria-expanded="false" aria-label="Открыть меню">
-          <i class="bi bi-three-dots"></i>
+        <button id="btnTopbarMenu" aria-controls="topbarMenu" class="icon-btn" type="button" aria-expanded="false" aria-label="Открыть меню">
+          <i aria-hidden="true" class="bi bi-three-dots"></i>
         </button>
 
-        <div id="topbarMenu" class="topbar-menu d-none" role="menu" aria-label="Меню действий">
+        <div id="topbarMenu" class="topbar-menu d-none" role="group" aria-label="Меню действий">
+          <div id="menuAccount"></div>
           <button id="btnExport" class="topbar-menu-item" type="button">
-            <i class="bi bi-box-arrow-up"></i>
+            <i aria-hidden="true" class="bi bi-box-arrow-up"></i>
             <span>Экспорт</span>
           </button>
 
           <button id="btnImport" class="topbar-menu-item" type="button">
-            <i class="bi bi-box-arrow-in-down"></i>
+            <i aria-hidden="true" class="bi bi-box-arrow-in-down"></i>
             <span>Импорт</span>
           </button>
 
           <button id="btnSync" class="topbar-menu-item" type="button">
-            <i class="bi bi-arrow-repeat"></i>
-            <span>Синхр.</span>
+            <i aria-hidden="true" class="bi bi-arrow-repeat"></i>
+            <span>Синхронизировать</span>
           </button>
 
           <button id="btnTemplates" class="topbar-menu-item" type="button">
-            <i class="bi bi-grid"></i>
+            <i aria-hidden="true" class="bi bi-grid"></i>
             <span>Шаблоны</span>
           </button>
 
           <button id="btnCampaigns" class="topbar-menu-item" type="button">
-            <i class="bi bi-people"></i>
-            <span>Компании</span>
+            <i aria-hidden="true" class="bi bi-people"></i>
+            <span>Кампании</span>
           </button>
 
           <button id="btnHistory" class="topbar-menu-item" type="button">
-            <i class="bi bi-clock-history"></i>
+            <i aria-hidden="true" class="bi bi-clock-history"></i>
             <span>История</span>
           </button>
 
           <button id="btnBuilder" class="topbar-menu-item" type="button">
-            <i class="bi bi-sliders"></i>
+            <i aria-hidden="true" class="bi bi-sliders"></i>
             <span>Конструктор</span>
           </button>
 
           <button id="btnSubscription" class="topbar-menu-item" type="button">
-            <i class="bi bi-gem"></i>
+            <i aria-hidden="true" class="bi bi-gem"></i>
             <span>Подписка</span>
           </button>
 
           <button id="btnFeedback" class="topbar-menu-item" type="button">
-            <i class="bi bi-chat-square-text"></i>
-            <span>Баг/предложение</span>
+            <i aria-hidden="true" class="bi bi-chat-square-text"></i>
+            <span>Обратная связь</span>
           </button>
 
           <button id="btnDevPanel" class="topbar-menu-item d-none" type="button">
-            <i class="bi bi-code-slash"></i>
+            <i aria-hidden="true" class="bi bi-code-slash"></i>
             <span>Разработка</span>
           </button>
 
+          <button id="btnDeleteCharacter" class="topbar-menu-item" type="button" disabled>
+            <i aria-hidden="true" class="bi bi-trash3"></i>
+            <span>Удалить персонажа</span>
+          </button>
           <button id="btnLogout" class="topbar-menu-item d-none" type="button">
-            <i class="bi bi-box-arrow-right"></i>
+            <i aria-hidden="true" class="bi bi-box-arrow-right"></i>
             <span>Выйти</span>
           </button>
 
-          <a id="btnDonateMenu" class="topbar-menu-item d-none" href="https://www.donationalerts.com/r/d4rkl1" target="_blank" rel="noopener noreferrer">
-            <i class="bi bi-heart"></i>
+          <a id="btnDonateMenu" class="topbar-menu-item" href="https://www.donationalerts.com/r/d4rkl1" target="_blank" rel="noopener noreferrer">
+            <i aria-hidden="true" class="bi bi-heart"></i>
             <span>Поддержать автора</span>
           </a>
         </div>
       </div>
       </div>
     </div>
-
-    <div class="mt-2 d-flex gap-2 topbar-character-row">
-      <div class="character-select-wrap">
-        <i class="bi bi-person-circle character-select-icon"></i>
-        <select id="characterSelect" class="form-select form-select-sm"></select>
-      </div>
-      <button id="btnNew" class="btn btn-sm btn-light" type="button" title="Новый персонаж">+ Новый</button>
-      <button id="btnDeleteCharacter" class="btn btn-sm btn-outline-danger" type="button" title="Удалить персонажа" aria-label="Удалить персонажа">
-        <i class="bi bi-trash3"></i>
-      </button>
-    </div>
   </header>
-
-    <!-- FAB (+) -->
+  <div id="status" role="status"><span id="statusText">Загрузка…</span></div>
+  <section class="first-sheet" aria-labelledby="welcomeTitle">
+    <div class="welcome-content">
+      <img src="d20.svg" alt="" width="62">
+      <h1 id="welcomeTitle">Лист персонажа</h1>
+      <p>Создайте героя с нуля или выберите готовый шаблон.</p>
+      <button class="btn btn-primary" id="createFirst"><i aria-hidden="true" class="bi bi-plus-lg"></i> Создать персонажа</button>
+    </div>
+  </section>
+  <main class="content">
+    <nav class="chapter-nav" aria-label="Разделы листа">
+      <div class="nav-heading">Лист персонажа</div>
+      <ul class="nav" id="tabs">
+          <li class="nav-item"><button class="nav-link active" data-tab="main" aria-controls="tab-main" aria-pressed="true"><i aria-hidden="true" class="bi bi-person"></i><span>Обзор</span></button></li>
+          <li class="nav-item"><button class="nav-link" data-tab="stats" aria-controls="tab-stats" aria-pressed="false"><i aria-hidden="true" class="bi bi-bar-chart"></i><span>Характеристики</span></button></li>
+          <li class="nav-item"><button class="nav-link" data-tab="inv" aria-controls="tab-inv" aria-pressed="false"><i aria-hidden="true" class="bi bi-backpack"></i><span>Инвентарь</span></button></li>
+          <li class="nav-item"><button class="nav-link" data-tab="spells" aria-controls="tab-spells" aria-pressed="false"><i aria-hidden="true" class="bi bi-book"></i><span>Заклинания</span></button></li>
+          <li class="nav-item"><button class="nav-link" data-tab="abilities" aria-controls="tab-abilities" aria-pressed="false"><i aria-hidden="true" class="bi bi-lightning-charge"></i><span>Способности</span></button></li>
+          <li class="nav-item"><button class="nav-link" data-tab="passive-abilities" aria-controls="tab-passive-abilities" aria-pressed="false"><i aria-hidden="true" class="bi bi-stars"></i><span>Пассивные умения</span></button></li>
+          <li class="nav-item"><button class="nav-link" data-tab="states" aria-controls="tab-states" aria-pressed="false"><i aria-hidden="true" class="bi bi-activity"></i><span>Состояния</span></button></li>
+          <li class="nav-item"><button class="nav-link" data-tab="summons" aria-controls="tab-summons" aria-pressed="false"><i aria-hidden="true" class="bi bi-feather"></i><span>Призывы</span></button></li>
+          <li class="nav-item"><button class="nav-link" data-tab="equip" aria-controls="tab-equip" aria-pressed="false"><i aria-hidden="true" class="bi bi-shield-shaded"></i><span>Экипировка</span></button></li>
+          <li class="nav-item"><button class="nav-link" data-tab="custom" aria-controls="tab-custom" aria-pressed="false"><i aria-hidden="true" class="bi bi-sliders"></i><span>Поля</span></button></li>
+      </ul>
+      <div class="more-links">
+        <div class="nav-heading">Игра</div>
+        <button class="nav-link" data-shortcut="btnCampaigns"><i aria-hidden="true" class="bi bi-people"></i>Кампании</button>
+        <button class="nav-link" data-shortcut="btnHistory"><i aria-hidden="true" class="bi bi-clock-history"></i>История</button>
+        <button class="nav-link" data-shortcut="btnTemplates"><i aria-hidden="true" class="bi bi-grid"></i>Шаблоны</button>
+      </div>
+    </nav>
+    <div class="pages">
+      <div id="resourceSummary" class="resource-summary d-none" aria-label="Ресурсы персонажа">
+        <div class="hp"><span class="gem"></span><span class="resource-label">Здоровье</span><b id="summaryHp"></b></div>
+        <div class="mana"><span class="gem"></span><span class="resource-label">Мана</span><b id="summaryMana"></b></div>
+        <div class="energy"><span class="gem"></span><span class="resource-label">Энергия</span><b id="summaryEnergy"></b></div>
+        <div class="ap"><i aria-hidden="true" class="bi bi-lightning"></i><span class="resource-label">Действия</span><b id="summaryAp"></b></div>
+      </div>
+      <!-- Быстрое добавление -->
   <button id="fabAdd" class="fab d-none" type="button" aria-label="Добавить">
-    <i class="bi bi-plus-lg"></i>
+    <i aria-hidden="true" class="bi bi-plus-lg"></i>
   </button>
 
   <!-- FAB menu -->
   <div id="fabMenu" class="fab-menu d-none" role="menu" aria-label="Меню добавления">
     <button class="fab-item" type="button" data-action="add-spell">
-      <i class="bi bi-stars"></i><span>Заклинание</span>
+      <i aria-hidden="true" class="bi bi-stars"></i><span>Заклинание</span>
     </button>
     <button class="fab-item" type="button" data-action="add-ability">
-      <i class="bi bi-lightning-charge"></i><span>Пасивки</span>
+      <i aria-hidden="true" class="bi bi-lightning-charge"></i><span>Способность</span>
     </button>
     <button class="fab-item" type="button" data-action="add-item">
-      <i class="bi bi-backpack"></i><span>Предмет</span>
+      <i aria-hidden="true" class="bi bi-backpack"></i><span>Предмет</span>
     </button>
     <button class="fab-item" type="button" data-action="add-state">
-      <i class="bi bi-activity"></i><span>Состояние</span>
+      <i aria-hidden="true" class="bi bi-activity"></i><span>Состояние</span>
     </button>
     <button class="fab-item" type="button" data-action="add-summon">
-      <i class="bi bi-stars"></i><span>Призыв</span>
+      <i aria-hidden="true" class="bi bi-stars"></i><span>Призыв</span>
     </button>
   </div>
 
-  <main class="content">
-    <ul class="nav nav-pills small sticky-tabs" id="tabs">
-      <li class="nav-item"><button class="nav-link active" data-tab="main"><i class="bi bi-person-badge"></i><span>Основное</span></button></li>
-      <li class="nav-item"><button class="nav-link" data-tab="stats"><i class="bi bi-bar-chart"></i><span>Статы</span></button></li>
-      <li class="nav-item"><button class="nav-link" data-tab="inv"><i class="bi bi-backpack"></i><span>Инв.</span></button></li>
-      <li class="nav-item"><button class="nav-link" data-tab="spells"><i class="bi bi-stars"></i><span>Закл.</span></button></li>
-      <li class="nav-item"><button class="nav-link" data-tab="abilities"><i class="bi bi-lightning-fill"></i><span>Способ.</span></button></li>
-      <li class="nav-item"><button class="nav-link" data-tab="passive-abilities"><i class="bi bi-lightning-charge"></i><span>Пассив.</span></button></li>
-      <li class="nav-item"><button class="nav-link" data-tab="states"><i class="bi bi-activity"></i><span>Сост.</span></button></li>
-      <li class="nav-item"><button class="nav-link" data-tab="summons"><i class="bi bi-stars"></i><span>Призывы</span></button></li>
-      <li class="nav-item"><button class="nav-link" data-tab="equip"><i class="bi bi-shield"></i><span>Экип.</span></button></li>
-      <li class="nav-item"><button class="nav-link" data-tab="custom"><i class="bi bi-sliders"></i><span>Поля</span></button></li>
-    </ul>
 
-    <!-- MAIN -->
     <section class="tab" id="tab-main">
-      <div class="card card-soft mt-3 combat-mode-card">
-        <div class="card-body">
-          <div class="combat-mode-head" id="combatModeToggle" role="button" tabindex="0">
-            <div>
-              <div class="section-title mb-1">Боевой режим</div>
-              <div id="combatModeSummary" class="hint">HP 0/0 · Mana 0/0 · Energy 0/0 · DMG 0 · Armor 0+0</div>
-            </div>
+      <div class="character-hero">
+        <div class="hero-level"><span>Уровень <b id="heroCharacterLevel">1</b></span></div>
+        <h1 id="heroCharacterName"></h1>
+        <div class="hero-meta">
+          <span id="heroCharacterRace"></span><span id="heroCharacterClass"></span><span id="heroCharacterGender"></span>
+        </div>
+        <div class="hero-xp">
+          <div class="xp-info"><span>Опыт</span><span id="heroCharacterXp"></span></div>
+          <div class="xp-track"><div id="xpFill"></div></div>
+        </div>
+        <button type="button" id="editHero" title="Редактировать персонажа" aria-label="Редактировать персонажа"><i aria-hidden="true" class="bi bi-pencil"></i></button>
+      </div>
 
-            <div class="combat-mode-head-actions">
-              <button
-                id="btnCombatCompact"
-                class="btn btn-outline-light btn-sm combat-compact-toggle"
-                type="button"
-                aria-pressed="false"
-              >
-                Мини-режим
-              </button>
-              <i id="combatModeChevron" class="bi bi-chevron-down"></i>
-            </div>
+      <div class="vitals" aria-label="Ресурсы">
+        <div class="combat-chip hp">
+          <span class="gem" aria-hidden="true"></span>
+          <div class="vital-title">Здоровье
+            <button type="button" class="combat-chip-toggle" data-chip-toggle="hp" aria-expanded="false" aria-label="Быстрые действия · Здоровье"><i aria-hidden="true" class="bi bi-chevron-down"></i></button>
           </div>
+          <div class="vital-value"><strong id="hud_hp">0</strong><span> / </span><span id="hud_hp_max">0</span></div>
+          <div class="vital-actions">
+            <button type="button" class="btn step-btn" data-target="f_hp" data-step="-1" aria-label="Здоровье −1">−</button>
+            <button type="button" class="btn step-btn" data-target="f_hp" data-step="+1" aria-label="Здоровье +1">+</button>
+          </div>
+          <div class="combat-bar"><div id="hud_hp_bar" class="combat-bar-fill"></div></div>
+          <div class="combat-quick-row">
+            <button class="combat-quick-btn" type="button" data-quick-target="f_hp" data-quick-step="-1">-1</button>
+            <button class="combat-quick-btn" type="button" data-quick-target="f_hp" data-quick-step="-5">-5</button>
+            <button class="combat-quick-btn" type="button" data-quick-target="f_hp" data-quick-step="-10">-10</button>
+            <button class="combat-quick-btn is-heal" type="button" data-quick-target="f_hp" data-quick-step="1">+1</button>
+            <button class="combat-quick-btn is-heal" type="button" data-quick-target="f_hp" data-quick-step="5">+5</button>
+            <button type="button" class="combat-chip-overheal" data-overheal-target="f_hp" aria-label="Здоровье сверх максимума" title="Восстановить сверх максимума"><i aria-hidden="true" class="bi bi-arrow-up-circle"></i></button>
+          </div>
+        </div>
+        <div class="combat-chip mana">
+          <span class="gem" aria-hidden="true"></span>
+          <div class="vital-title">Мана
+            <button type="button" class="combat-chip-toggle" data-chip-toggle="mana" aria-expanded="false" aria-label="Быстрые действия · Мана"><i aria-hidden="true" class="bi bi-chevron-down"></i></button>
+          </div>
+          <div class="vital-value"><strong id="hud_mana">0</strong><span> / </span><span id="hud_mana_max">0</span></div>
+          <div class="vital-actions">
+            <button type="button" class="btn step-btn" data-target="f_mana" data-step="-1" aria-label="Мана −1">−</button>
+            <button type="button" class="btn step-btn" data-target="f_mana" data-step="+1" aria-label="Мана +1">+</button>
+          </div>
+          <div class="combat-bar"><div id="hud_mana_bar" class="combat-bar-fill"></div></div>
+          <div class="combat-quick-row">
+            <button class="combat-quick-btn" type="button" data-quick-target="f_mana" data-quick-step="-1">-1</button>
+            <button class="combat-quick-btn" type="button" data-quick-target="f_mana" data-quick-step="-5">-5</button>
+            <button class="combat-quick-btn is-heal" type="button" data-quick-target="f_mana" data-quick-step="1">+1</button>
+            <button class="combat-quick-btn is-heal" type="button" data-quick-target="f_mana" data-quick-step="5">+5</button>
+            <button type="button" class="combat-chip-overheal" data-overheal-target="f_mana" aria-label="Мана сверх максимума" title="Восстановить сверх максимума"><i aria-hidden="true" class="bi bi-arrow-up-circle"></i></button>
+          </div>
+        </div>
+        <div class="combat-chip energy">
+          <span class="gem" aria-hidden="true"></span>
+          <div class="vital-title">Энергия
+            <button type="button" class="combat-chip-toggle" data-chip-toggle="energy" aria-expanded="false" aria-label="Быстрые действия · Энергия"><i aria-hidden="true" class="bi bi-chevron-down"></i></button>
+          </div>
+          <div class="vital-value"><strong id="hud_energy">0</strong><span> / </span><span id="hud_energy_max">0</span></div>
+          <div class="vital-actions">
+            <button type="button" class="btn step-btn" data-target="f_energy" data-step="-1" aria-label="Энергия −1">−</button>
+            <button type="button" class="btn step-btn" data-target="f_energy" data-step="+1" aria-label="Энергия +1">+</button>
+          </div>
+          <div class="combat-bar"><div id="hud_energy_bar" class="combat-bar-fill"></div></div>
+          <div class="combat-quick-row">
+            <button class="combat-quick-btn" type="button" data-quick-target="f_energy" data-quick-step="-1">-1</button>
+            <button class="combat-quick-btn" type="button" data-quick-target="f_energy" data-quick-step="-3">-3</button>
+            <button class="combat-quick-btn is-heal" type="button" data-quick-target="f_energy" data-quick-step="1">+1</button>
+            <button class="combat-quick-btn is-heal" type="button" data-quick-target="f_energy" data-quick-step="3">+3</button>
+            <button type="button" class="combat-chip-overheal" data-overheal-target="f_energy" aria-label="Энергия сверх максимума" title="Восстановить сверх максимума"><i aria-hidden="true" class="bi bi-arrow-up-circle"></i></button>
+          </div>
+        </div>
+      </div>
 
+      <div class="card card-soft combat-mode-card">
+        <div class="card-body">
+          <div class="combat-mode-head">
+            <button id="combatModeToggle" class="combat-mode-toggle" type="button" aria-expanded="false" aria-controls="combatModeBody">
+              <svg width="26" height="26" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round">
+                <path d="m2 2 4.5 1L18 15l-3 3L3 6.5 2 2Zm11.5 17.5 6-6m-3 3 5 5m-1.6.4 2-2M14 8l3.5-5L22 2l-1 4.5L16.5 11M8 13l-2 2 3 3 2-2M4.5 13.5l6 6m-3-3-5 5m1.6.4-2-2"/>
+              </svg>
+              <span class="section-title">Боевой режим</span>
+              <span id="combatModeSummary"></span>
+              <i id="combatModeChevron" class="bi bi-chevron-down"></i>
+            </button>
+            <button id="btnCombatCompact" class="btn btn-outline-light btn-sm" type="button" aria-pressed="false">Мини-режим</button>
+          </div>
           <div id="combatModeBody" class="combat-mode-body d-none">
-            <div id="combatHud" class="combat-hud combat-hud--inside">
+            <div id="combatHud" class="combat-hud">
               <div class="combat-hud-row">
-
-                <div class="combat-chip hp">
-                  <div class="combat-chip-top">
-                    <div class="combat-chip-title">HP</div>
-                    <div class="combat-chip-top-actions">
-                      <button class="combat-chip-overheal" type="button" data-overheal-target="f_hp" title="Восстановить сверх максимума" aria-label="Восстановить HP сверх максимума">
-                        <i class="bi bi-arrow-up-circle"></i>
-                      </button>
-                      <button class="combat-chip-toggle" type="button" data-chip-toggle="hp" aria-expanded="false" aria-label="Показать быстрые кнопки HP">
-                        <i class="bi bi-chevron-down"></i>
-                      </button>
-                    </div>
-                  </div>
-
-                  <div class="combat-chip-body">
-                    <button class="btn btn-outline-light btn-sm step-btn" type="button" data-target="f_hp" data-step="-1">−</button>
-                    <span id="hud_hp" class="combat-chip-val">0/0</span>
-                    <button class="btn btn-outline-light btn-sm step-btn" type="button" data-target="f_hp" data-step="+1">+</button>
-                  </div>
-
-                  <div class="combat-bar">
-                    <div id="hud_hp_bar" class="combat-bar-fill hp"></div>
-                  </div>
-
-                  <div class="combat-quick-row">
-                    <button class="combat-quick-btn" type="button" data-quick-target="f_hp" data-quick-step="-1">-1</button>
-                    <button class="combat-quick-btn" type="button" data-quick-target="f_hp" data-quick-step="-5">-5</button>
-                    <button class="combat-quick-btn" type="button" data-quick-target="f_hp" data-quick-step="-10">-10</button>
-                    <button class="combat-quick-btn is-heal" type="button" data-quick-target="f_hp" data-quick-step="1">+1</button>
-                    <button class="combat-quick-btn is-heal" type="button" data-quick-target="f_hp" data-quick-step="5">+5</button>
-                  </div>
-                </div>
-
-                <div class="combat-chip mana">
-                  <div class="combat-chip-top">
-                    <div class="combat-chip-title">Mana</div>
-                    <div class="combat-chip-top-actions">
-                      <button class="combat-chip-overheal" type="button" data-overheal-target="f_mana" title="Восстановить сверх максимума" aria-label="Восстановить ману сверх максимума">
-                        <i class="bi bi-arrow-up-circle"></i>
-                      </button>
-                      <button class="combat-chip-toggle" type="button" data-chip-toggle="mana" aria-expanded="false" aria-label="Показать быстрые кнопки Mana">
-                        <i class="bi bi-chevron-down"></i>
-                      </button>
-                    </div>
-                  </div>
-
-                  <div class="combat-chip-body">
-                    <button class="btn btn-outline-light btn-sm step-btn" type="button" data-target="f_mana" data-step="-1">−</button>
-                    <span id="hud_mana" class="combat-chip-val">0/0</span>
-                    <button class="btn btn-outline-light btn-sm step-btn" type="button" data-target="f_mana" data-step="+1">+</button>
-                  </div>
-
-                  <div class="combat-bar">
-                    <div id="hud_mana_bar" class="combat-bar-fill mana"></div>
-                  </div>
-
-                  <div class="combat-quick-row">
-                    <button class="combat-quick-btn" type="button" data-quick-target="f_mana" data-quick-step="-1">-1</button>
-                    <button class="combat-quick-btn" type="button" data-quick-target="f_mana" data-quick-step="-5">-5</button>
-                    <button class="combat-quick-btn is-heal" type="button" data-quick-target="f_mana" data-quick-step="1">+1</button>
-                    <button class="combat-quick-btn is-heal" type="button" data-quick-target="f_mana" data-quick-step="5">+5</button>
-                  </div>
-                </div>
-
-                <div class="combat-chip energy">
-                  <div class="combat-chip-top">
-                    <div class="combat-chip-title">Energy</div>
-                    <div class="combat-chip-top-actions">
-                      <button class="combat-chip-overheal" type="button" data-overheal-target="f_energy" title="Восстановить сверх максимума" aria-label="Восстановить энергию сверх максимума">
-                        <i class="bi bi-arrow-up-circle"></i>
-                      </button>
-                      <button class="combat-chip-toggle" type="button" data-chip-toggle="energy" aria-expanded="false" aria-label="Показать быстрые кнопки Energy">
-                        <i class="bi bi-chevron-down"></i>
-                      </button>
-                    </div>
-                  </div>
-
-                  <div class="combat-chip-body">
-                    <button class="btn btn-outline-light btn-sm step-btn" type="button" data-target="f_energy" data-step="-1">−</button>
-                    <span id="hud_energy" class="combat-chip-val">0/0</span>
-                    <button class="btn btn-outline-light btn-sm step-btn" type="button" data-target="f_energy" data-step="+1">+</button>
-                  </div>
-
-                  <div class="combat-bar">
-                    <div id="hud_energy_bar" class="combat-bar-fill energy"></div>
-                  </div>
-
-                  <div class="combat-quick-row">
-                    <button class="combat-quick-btn" type="button" data-quick-target="f_energy" data-quick-step="-1">-1</button>
-                    <button class="combat-quick-btn" type="button" data-quick-target="f_energy" data-quick-step="-3">-3</button>
-                    <button class="combat-quick-btn is-heal" type="button" data-quick-target="f_energy" data-quick-step="1">+1</button>
-                    <button class="combat-quick-btn is-heal" type="button" data-quick-target="f_energy" data-quick-step="3">+3</button>
-                  </div>
-                </div>
-
                 <div class="combat-chip attack">
-                  <div class="combat-chip-title">DMG</div>
+                  <div class="combat-chip-title">Урон</div>
 
                   <div class="combat-chip-body">
                     <button class="btn btn-outline-light btn-sm step-btn" data-target="f_attack_live" data-step="-1">−</button>
@@ -293,7 +283,7 @@
                 <input id="f_attack_live" type="hidden" />
 
                 <div class="combat-chip ap">
-                  <div class="combat-chip-title">AP</div>
+                  <div class="combat-chip-title">Очки действия</div>
 
                   <div class="combat-chip-body">
                     <button class="btn btn-outline-light btn-sm step-btn" type="button" data-target="f_ap_current" data-step="-1">−</button>
@@ -308,8 +298,8 @@
 
                 <input id="f_ap_current" type="hidden" />
 
-                 <div class="combat-chip">
-                  <div class="combat-chip-title">Armor</div>
+                <div class="combat-chip" role="button" tabindex="0" aria-label="Изменить броню">
+                  <div class="combat-chip-title">Броня</div>
                   <div class="combat-chip-body">
                     <span id="hud_armor" class="combat-chip-val">0+0</span>
                   </div>
@@ -363,7 +353,7 @@
                       <button id="btnPrevRound" class="btn btn-outline-light btn-sm">− Раунд</button>
                       <button id="btnNextRound" class="btn btn-outline-light btn-sm">+ Раунд</button>
                       <button id="btnBattle" class="btn btn-outline-light btn-sm">
-                        ⚔️ Начать бой
+                        <i aria-hidden="true" class="bi bi-bullseye"></i> Начать бой
                       </button>
                     </div>
                   </div>
@@ -371,16 +361,16 @@
 
               <div class="combat-mini-actions mt-3">
                 <button class="combat-mini-btn combat-mini-btn--hit" type="button" data-compact-action="damage">
-                  ⚔️ Урон
+                  <i aria-hidden="true" class="bi bi-bullseye"></i> Урон
                 </button>
                 <button class="combat-mini-btn" type="button" data-compact-action="rest">
-                  🛌 Отдых
+                  <i aria-hidden="true" class="bi bi-moon-stars"></i> Отдых
                 </button>
                 <button class="combat-mini-btn" type="button" data-compact-action="move">
-                  👣 Перемещение
+                  <i aria-hidden="true" class="bi bi-signpost-split"></i> Перемещение
                 </button>
                 <button class="combat-mini-btn" type="button" data-compact-action="armor">
-                  🛡 Броня
+                  <i aria-hidden="true" class="bi bi-shield"></i> Броня
                 </button>
               </div>
             </div>
@@ -413,13 +403,13 @@
 
             <div class="combat-panel combat-panel-group mt-3 d-none" data-combat-inner-panel="group">
               <div id="groupBattleStart" class="d-none">
-                <div class="section-title mb-0">Начать бой компании</div>
+                <div class="section-title mb-0">Начать бой кампании</div>
                 <div id="groupBattleCharList" class="mt-2"></div>
                 <div class="form-check mt-2">
                   <input class="form-check-input" type="checkbox" id="groupBattleReveal" checked>
                   <label class="form-check-label" for="groupBattleReveal">Показывать HP/ману/энергию всем участникам</label>
                 </div>
-                <button id="btnStartGroupBattle" class="btn btn-primary btn-sm mt-2" type="button">⚔️ Начать бой</button>
+                <button id="btnStartGroupBattle" class="btn btn-primary btn-sm mt-2" type="button"><i aria-hidden="true" class="bi bi-bullseye"></i> Начать бой</button>
               </div>
 
               <div id="groupBattleIdle" class="hint d-none">Общий бой ещё не начат.</div>
@@ -439,247 +429,123 @@
           </div>
         </div>
 
-      <div class="card card-soft character-hero-card mt-3">
-        <div class="card-body">
-          <div class="character-hero-head">
-            <div>
-              <div class="character-hero-kicker">Персонаж</div>
-              <div id="heroCharacterName" class="character-hero-name">—</div>
-            </div>
-
-            <div class="character-hero-badge">
-              <span class="character-hero-badge-label">lvl</span>
-              <span id="heroCharacterLevel" class="character-hero-badge-value">1</span>
-            </div>
-          </div>
-
-          <div class="character-hero-meta">
-            <div class="character-meta-pill">
-              <span class="character-meta-label">Раса</span>
-              <span id="heroCharacterRace" class="character-meta-value">—</span>
-            </div>
-
-            <div class="character-meta-pill">
-              <span class="character-meta-label">Класс</span>
-              <span id="heroCharacterClass" class="character-meta-value">—</span>
-            </div>
-
-            <div class="character-meta-pill">
-              <span class="character-meta-label">Пол</span>
-              <span id="heroCharacterGender" class="character-meta-value">—</span>
-            </div>
-
-            <div class="character-meta-pill">
-              <span class="character-meta-label">XP</span>
-              <span id="heroCharacterXp" class="character-meta-value">0</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="card card-soft">
-        <div class="card-body">
-          <div class="section-title">Редактирование</div>
-          <div class="main-edit-kicker">Настройка листа персонажа</div>
-          <div class="row g-2">
-            <div class="col-12">
-              <label class="form-label">Имя</label>
-              <input id="f_name" class="form-control" placeholder="Напр. Элвин" />
-            </div>
-            <div class="col-12">
-              <div class="main-identity-grid">
-                <div class="main-identity-card">
-                  <label class="form-label">Раса</label>
-                  <input id="f_race" class="form-control" placeholder="Эльф" />
-                </div>
-
-                <div class="main-identity-card">
-                  <label class="form-label">Класс</label>
-                  <input id="f_klass" class="form-control" placeholder="Плут" />
-                </div>
-
-                <div class="main-identity-card">
-                  <label class="form-label">Пол</label>
-                  <select id="f_gender" class="form-select">
+      <div class="sheet-grid">
+        <section class="card card-soft profile-panel">
+          <div class="card-body">
+            <h2 class="section-title"><i aria-hidden="true" class="bi bi-person-badge"></i>О персонаже</h2>
+            <div class="profile-fields">
+              <div><label for="f_name" class="form-label">Имя</label>
+                <input id="f_name" class="form-control" placeholder="Напр. Элвин" /></div>
+              <div><label for="f_level" class="form-label">Уровень</label>
+                <input id="f_level" type="number" class="form-control" min="1" /></div>
+              <div><label for="f_race" class="form-label">Раса</label>
+                <input id="f_race" class="form-control" placeholder="Эльф" /></div>
+              <div><label for="f_klass" class="form-label">Класс</label>
+                <input id="f_klass" class="form-control" placeholder="Плут" /></div>
+              <div><label for="f_gender" class="form-label">Пол</label>
+                <select id="f_gender" class="form-select">
                     <option value="">Не указывать</option>
                     <option value="female">Женщина</option>
                     <option value="male">Мужчина</option>
-                  </select>
-                </div>
-
-                <div class="main-identity-card">
-                  <label class="form-label">Уровень</label>
-                  <input id="f_level" type="number" class="form-control" min="1" />
-                </div>
-
-                <div class="main-identity-card main-identity-card--xp">
-                  <label class="form-label">XP</label>
-                  <input id="f_xp" type="number" class="form-control" min="0" />
-                </div>
-
-                <div class="main-identity-card main-identity-card--xp">
-                  <label class="form-label">Компания</label>
-                  <select id="f_campaign" class="form-select">
-                    <option value="">— нет —</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-            <div class="col-12">
-              <div class="main-subsection-title">Прогресс</div>
-            </div>
-            <div class="xp-grid">
-
-              <div>
-                <label class="form-label">Осталось до уровня</label>
-                <input id="f_xp_to_next" type="number" class="form-control" readonly />
-              </div>
-
-              <div>
-                <label class="form-label">XP на уровень</label>
-                <input id="f_xp_per_level" type="number" class="form-control" min="1" />
-              </div>
-
-              <div class="xp-add">
-                <label class="form-label">Добавить XP</label>
-                <div class="input-group">
-                  <input id="f_xp_add" type="number" class="form-control" min="0" placeholder="например 250" />
-                  <button id="btnAddXp" class="btn btn-outline-light" type="button">+XP</button>
-                </div>
-              </div>
-
-            </div>
-
-            <div class="hint mt-1">XP переносится на следующий уровень автоматически.</div>
-
-            <div class="col-12">
-              <div class="main-subsection-title">Кошелёк</div>
-            </div>
-            <div class="col-12">
-              <div class="money-wrap">
-                <div class="wallet-grid">
-                  <div class="wallet-card wallet-gold">
-                    <div class="wallet-head">
-                      <span class="coin-ico coin-gold"></span>
-                      <span>Золото</span>
-                    </div>
-                    <input id="f_gold" type="number" class="form-control wallet-input" min="0" inputmode="numeric" />
-                  </div>
-
-                  <div class="wallet-card wallet-silver">
-                    <div class="wallet-head">
-                      <span class="coin-ico coin-silver"></span>
-                      <span>Серебро</span>
-                    </div>
-                    <input id="f_silver" type="number" class="form-control wallet-input" min="0" inputmode="numeric" />
-                  </div>
-
-                  <div class="wallet-card wallet-copper">
-                    <div class="wallet-head">
-                      <span class="coin-ico coin-copper"></span>
-                      <span>Медь</span>
-                    </div>
-                    <input id="f_copper" type="number" class="form-control wallet-input" min="0" inputmode="numeric" />
-                  </div>
-                </div>
-
-                <div id="moneyPreview" class="money-preview muted mt-2">—</div>
-                <div class="hint mt-1">1 золото = 100 серебряных = 1000 медных</div>
-              </div>
+                  </select></div>
+              <div><label for="f_campaign" class="form-label">Кампания</label>
+                <select id="f_campaign" class="form-select">
+                    <option value="">Без кампании</option>
+                  </select></div>
             </div>
           </div>
+        </section>
 
-          <hr class="hr-soft" />
-
-              <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap mb-2">
-                <div class="d-flex align-items-center gap-2">
-                  <div class="section-title mb-0">Ресурсы</div>
-                  <button id="btnToggleBaseResources" class="btn btn-outline-light btn-sm base-resources-toggle" type="button">
-                    Свернуть
-                  </button>
-                </div>
-
-                <div class="d-flex gap-2 flex-wrap">
-                  <button id="btnFullRestore" class="btn btn-outline-light btn-sm" type="button">
-                    Полный отдых
-                  </button>
-                </div>
-              </div>
-
-          <div id="baseResourcesBlock" class="row g-2 resources-grid">
-
-            <div class="col-12 col-md-4">
-              <label class="form-label">HP</label>
-
-              <div class="stepper stepper-split">
-                <button class="btn btn-outline-light step-btn" type="button" data-target="f_hp" data-step="-1">−</button>
-
-                <input id="f_hp" type="number" class="form-control form-control-sm num" inputmode="numeric" />
-
-                <button class="btn btn-outline-light step-btn" type="button" data-target="f_hp" data-step="+1">+</button>
-
-                <span class="step-sep">/</span>
-
-                <input id="f_hp_max" type="number" class="form-control form-control-sm num" inputmode="numeric" />
-              </div>
-
-              <div class="hint">+lvl <input id="f_hp_per_level" type="number" class="mini" inputmode="numeric" /></div>
+        <section class="card card-soft wallet-panel">
+          <div class="card-body">
+            <h2 class="section-title"><i aria-hidden="true" class="bi bi-coin"></i>Кошелёк</h2>
+            <div class="wallet-grid">
+              <div><label for="f_gold" class="form-label"><span class="coin gold"></span>Золото</label>
+                <input id="f_gold" type="number" class="form-control" min="0" inputmode="numeric" /></div>
+              <div><label for="f_silver" class="form-label"><span class="coin silver"></span>Серебро</label>
+                <input id="f_silver" type="number" class="form-control" min="0" inputmode="numeric" /></div>
+              <div><label for="f_copper" class="form-label"><span class="coin copper"></span>Медь</label>
+                <input id="f_copper" type="number" class="form-control" min="0" inputmode="numeric" /></div>
             </div>
-
-            <!-- Мана -->
-            <div class="col-12 col-md-4">
-              <label class="form-label">Мана</label>
-
-              <div class="stepper stepper-split">
-                <button class="btn btn-outline-light step-btn" type="button" data-target="f_mana" data-step="-1">−</button>
-
-                <input id="f_mana" type="number" class="form-control form-control-sm num" inputmode="numeric" />
-
-                <button class="btn btn-outline-light step-btn" type="button" data-target="f_mana" data-step="+1">+</button>
-
-                <span class="step-sep">/</span>
-
-                <input id="f_mana_max" type="number" class="form-control form-control-sm num" inputmode="numeric" />
-              </div>
-
-                <div class="hint">+lvl <input id="f_mana_per_level" type="number" class="mini" inputmode="numeric" /></div>
-              </div>
-
-            <!-- Энергия -->
-            <div class="col-12 col-md-4">
-              <label class="form-label">Энергия</label>
-
-              <div class="stepper stepper-split">
-                <button class="btn btn-outline-light step-btn" type="button" data-target="f_energy" data-step="-1">−</button>
-
-                <input id="f_energy" type="number" class="form-control form-control-sm num" inputmode="numeric" />
-
-                <button class="btn btn-outline-light step-btn" type="button" data-target="f_energy" data-step="+1">+</button>
-
-                <span class="step-sep">/</span>
-
-                <input id="f_energy_max" type="number" class="form-control form-control-sm num" inputmode="numeric" />
-              </div>
-
-              <div class="hint">+lvl <input id="f_energy_per_level" type="number" class="mini" inputmode="numeric" /></div>
+            <div class="money-summary"><span id="moneyPreview"></span><span>1 зол. = 100 сер. = 1000 мед.</span></div>
+          </div>
+        </section>
+        <section class="card card-soft progress-panel">
+          <div class="card-body">
+            <h2 class="section-title"><i aria-hidden="true" class="bi bi-stars"></i>Опыт</h2>
+            <div class="input-group">
+              <input id="f_xp_add" class="form-control" type="number" inputmode="numeric" min="0" aria-label="Сколько опыта добавить" placeholder="Сколько XP добавить">
+              <button id="btnAddXp" class="btn btn-outline-primary" type="button">+ XP</button>
             </div>
+            <details>
+              <summary>Настроить повышение уровня</summary>
+              <div class="xp-grid">
+                <div><label for="f_xp" class="form-label">Сейчас</label>
+                <input id="f_xp" type="number" class="form-control" min="0" /></div>
+                <div><label for="f_xp_per_level" class="form-label">На уровень</label>
+                <input id="f_xp_per_level" type="number" class="form-control" min="1" /></div>
+                <div><label for="f_xp_to_next" class="form-label">Осталось</label>
+                <input id="f_xp_to_next" type="number" class="form-control" readonly /></div>
+              </div>
+              <div class="hint mt-2">При повышении уровня остаток опыта переносится автоматически.</div>
+            </details>
           </div>
-
-          <div class="d-grid mt-3">
-            <button id="btnSaveMain" class="btn btn-primary">Сохранить</button>
-          </div>
-        </div>
+        </section>
       </div>
-
-      <div class="card card-soft mt-3">
+      <section class="card card-soft resource-panel">
         <div class="card-body">
-          <div class="section-title">Правила левел-апа / заметки DM</div>
-          <textarea id="f_level_up_rules" class="form-control" rows="5" placeholder="Что получает персонаж при повышении уровня…"></textarea>
-          <div class="d-grid mt-2">
-            <button id="btnSaveRules" class="btn btn-outline-primary">Сохранить заметку</button>
+          <div class="resource-heading">
+            <h2 class="section-title"><i aria-hidden="true" class="bi bi-heart-pulse"></i>Ресурсы</h2>
+            <button id="btnToggleBaseResources" class="btn btn-outline-light btn-sm" type="button" aria-controls="baseResourcesBlock">Свернуть</button>
+            <button id="btnFullRestore" class="btn btn-outline-light btn-sm" type="button"><i aria-hidden="true" class="bi bi-moon-stars"></i> Полный отдых</button>
+          </div>
+          <div id="baseResourcesBlock" class="resources-grid">
+            <div>
+              <label for="f_hp" class="form-label">Здоровье</label>
+              <div class="stepper">
+                <button class="btn btn-outline-light step-btn" type="button" data-target="f_hp" data-step="-1" aria-label="Здоровье −1">−</button>
+                <input id="f_hp" type="number" class="form-control num" inputmode="numeric">
+                <button class="btn btn-outline-light step-btn" type="button" data-target="f_hp" data-step="+1" aria-label="Здоровье +1">+</button>
+                <span class="step-sep">/</span>
+                <input id="f_hp_max" type="number" class="form-control num" inputmode="numeric" aria-label="Здоровье · максимум">
+              </div>
+              <label class="per-level">За уровень <input id="f_hp_per_level" type="number" class="form-control num" inputmode="numeric"></label>
+            </div>
+            <div>
+              <label for="f_mana" class="form-label">Мана</label>
+              <div class="stepper">
+                <button class="btn btn-outline-light step-btn" type="button" data-target="f_mana" data-step="-1" aria-label="Мана −1">−</button>
+                <input id="f_mana" type="number" class="form-control num" inputmode="numeric">
+                <button class="btn btn-outline-light step-btn" type="button" data-target="f_mana" data-step="+1" aria-label="Мана +1">+</button>
+                <span class="step-sep">/</span>
+                <input id="f_mana_max" type="number" class="form-control num" inputmode="numeric" aria-label="Мана · максимум">
+              </div>
+              <label class="per-level">За уровень <input id="f_mana_per_level" type="number" class="form-control num" inputmode="numeric"></label>
+            </div>
+            <div>
+              <label for="f_energy" class="form-label">Энергия</label>
+              <div class="stepper">
+                <button class="btn btn-outline-light step-btn" type="button" data-target="f_energy" data-step="-1" aria-label="Энергия −1">−</button>
+                <input id="f_energy" type="number" class="form-control num" inputmode="numeric">
+                <button class="btn btn-outline-light step-btn" type="button" data-target="f_energy" data-step="+1" aria-label="Энергия +1">+</button>
+                <span class="step-sep">/</span>
+                <input id="f_energy_max" type="number" class="form-control num" inputmode="numeric" aria-label="Энергия · максимум">
+              </div>
+              <label class="per-level">За уровень <input id="f_energy_per_level" type="number" class="form-control num" inputmode="numeric"></label>
+            </div>
           </div>
         </div>
+      </section>
+      <div class="save-row">
+        <button id="btnSaveMain" class="btn btn-primary"><i aria-hidden="true" class="bi bi-check2"></i> Сохранить изменения</button>
       </div>
+      <section class="card card-soft">
+        <div class="card-body">
+          <h2 class="section-title"><i aria-hidden="true" class="bi bi-journal-text"></i>Заметки мастера</h2>
+          <textarea id="f_level_up_rules" aria-label="Заметки мастера" class="form-control" rows="4" placeholder="Что получает персонаж при повышении уровня…"></textarea>
+          <button id="btnSaveRules" class="btn btn-outline-primary mt-3">Сохранить заметку</button>
+        </div>
+      </section>
     </section>
 
     <!-- STATS -->
@@ -695,7 +561,7 @@
           <div class="grid-2" id="statsCombat"></div>
 
           <div class="d-grid mt-3">
-            <button id="btnSaveStats" class="btn btn-primary">Сохранить статы</button>
+            <button id="btnSaveStats" class="btn btn-primary">Сохранить характеристики</button>
           </div>
         </div>
       </div>
@@ -707,7 +573,7 @@
         <div class="card-body">
           <div class="d-flex justify-content-between align-items-center">
             <div class="section-title mb-0">Инвентарь</div>
-            <button id="btnAddItem" class="btn btn-sm btn-light"><i class="bi bi-plus-lg me-1"></i>Предмет</button>
+            <button id="btnAddItem" class="btn btn-sm btn-light"><i aria-hidden="true" class="bi bi-plus-lg me-1"></i>Предмет</button>
           </div>
           <div id="invList" class="list mt-2"></div>
         </div>
@@ -720,7 +586,7 @@
         <div class="card-body">
           <div class="d-flex justify-content-between align-items-center">
             <div class="section-title mb-0">Заклинания</div>
-            <button id="btnAddSpell" class="btn btn-sm btn-light"><i class="bi bi-plus-lg me-1"></i>Заклинание</button>
+            <button id="btnAddSpell" class="btn btn-sm btn-light"><i aria-hidden="true" class="bi bi-plus-lg me-1"></i>Заклинание</button>
           </div>
           <div id="spellsList" class="list mt-2"></div>
         </div>
@@ -736,7 +602,7 @@
             <div class="section-title mb-0">Пассивные умения</div>
 
             <button id="btnAddPassiveAbility" class="btn btn-sm btn-light">
-              <i class="bi bi-plus-lg me-1"></i>Пассивное умение
+              <i aria-hidden="true" class="bi bi-plus-lg me-1"></i>Умение
             </button>
           </div>
 
@@ -755,7 +621,7 @@
             <div class="section-title mb-0">Способности</div>
 
             <button id="btnAddAbility" class="btn btn-sm btn-light">
-              <i class="bi bi-plus-lg me-1"></i>Способность
+              <i aria-hidden="true" class="bi bi-plus-lg me-1"></i>Способность
             </button>
           </div>
 
@@ -771,7 +637,7 @@
         <div class="card-body">
           <div class="d-flex justify-content-between align-items-center">
             <div class="section-title mb-0">Состояния</div>
-            <button id="btnAddState" class="btn btn-sm btn-light"><i class="bi bi-plus-lg me-1"></i>Состояние</button>
+            <button id="btnAddState" class="btn btn-sm btn-light"><i aria-hidden="true" class="bi bi-plus-lg me-1"></i>Состояние</button>
           </div>
           <div id="statesList" class="list mt-2"></div>
         </div>
@@ -821,9 +687,11 @@
       </div>
     </section>
 
-    <div class="app-watermark">by D4rkli</div>
+    <footer class="app-watermark"><span>DnD Sheet · by D4rkli</span>
+      <a id="btnDonate" href="https://www.donationalerts.com/r/d4rkl1" target="_blank" rel="noopener noreferrer"><i aria-hidden="true" class="bi bi-heart"></i> Поддержать автора</a>
+    </footer>
+    </div>
   </main>
-</div>
 
 <!-- MODAL -->
 <div class="modal fade" id="editModal" tabindex="-1" aria-hidden="true">
@@ -831,7 +699,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title" id="modalTitle">Добавить</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
       </div>
       <div class="modal-body" id="modalBody"></div>
       <div class="modal-footer">
@@ -848,7 +716,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title" id="jsonModalTitle">JSON</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
       </div>
       <div class="modal-body">
         <label class="form-label" id="jsonModalLabel">Данные</label>
@@ -870,7 +738,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title">Шаблоны</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
       </div>
       <div class="modal-body">
         <div class="section-title">Список</div>
@@ -895,19 +763,19 @@
   </div>
 </div>
 
-<!-- MODAL: Компании -->
+<!-- MODAL: Кампании -->
 <div class="modal fade" id="campaignsModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title">Компании</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <h5 class="modal-title">Кампании</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
       </div>
       <div class="modal-body">
-        <div class="section-title">Мои компании</div>
+        <div class="section-title">Мои кампании</div>
         <div id="campaignsList"></div>
         <hr class="hr-soft" />
-        <div class="section-title">Создать компанию</div>
+        <div class="section-title">Создать кампанию</div>
         <label class="form-label">Название</label>
         <div class="d-flex gap-2">
           <input id="campName" class="form-control" placeholder="Напр. Затерянные земли" />
@@ -933,16 +801,16 @@
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title">Сообщения</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
       </div>
       <div class="modal-body">
         <div id="msgComposeSection" class="d-none">
           <div class="section-title">Отправить сообщение</div>
-          <label class="form-label">Компания</label>
+          <label class="form-label">Кампания</label>
           <select id="msgCampaignSelect" class="form-select mb-2"></select>
           <label class="form-label">Кому</label>
           <select id="msgTargetSelect" class="form-select mb-2">
-            <option value="">Всей компании</option>
+            <option value="">Всей кампании</option>
           </select>
           <label class="form-label">Текст</label>
           <textarea id="msgText" class="form-control" rows="3" placeholder="Секретная информация…"></textarea>
@@ -965,7 +833,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title">История действий</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
       </div>
       <div class="modal-body">
         <div id="historyLogList" class="combat-log"></div>
@@ -984,7 +852,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title">Подписка</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
       </div>
       <div class="modal-body">
         <div id="subStatus" class="hint mb-3"></div>
@@ -995,7 +863,7 @@
           <button type="button" class="btn btn-primary" id="btnRedeemCode">Активировать</button>
         </div>
         <div class="hint mt-2">
-          Подписка открывает совместный бой в компании (для ДМ) и конструктор кастомных полей. Чтобы получить код — напиши автору.
+          Подписка открывает совместный бой в кампании (для ДМ) и конструктор кастомных полей. Чтобы получить код — напиши автору.
         </div>
 
         <div id="subDevSection" class="d-none">
@@ -1024,7 +892,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title">Баг или предложение</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
       </div>
       <div class="modal-body">
         <div class="btn-group combat-switch d-flex mb-2" role="group">
@@ -1048,7 +916,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title">Разработка</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
       </div>
       <div class="modal-body">
         <div class="section-title">Сервер</div>
@@ -1077,7 +945,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title">Отдых</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
       </div>
 
       <div class="modal-body">
@@ -1109,7 +977,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title">Перемещение</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
       </div>
 
       <div class="modal-body">
@@ -1131,7 +999,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title">Редактирование брони</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
       </div>
 
       <div class="modal-body">
@@ -1174,7 +1042,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title">Нанесённый урон</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
       </div>
 
       <div class="modal-body">
@@ -1190,15 +1058,12 @@
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="app.js?v=224"></script>
-
 <div class="modal fade" id="resourceAdjustModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title" id="resourceAdjustTitle">Изменить ресурс</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
       </div>
 
       <div class="modal-body">
@@ -1304,12 +1169,5 @@
     </div>
   </div>
 </div>
-<!-- Donat button -->
-<a id="btnDonate" class="donate-btn"
-   href="https://www.donationalerts.com/r/d4rkl1"
-   target="_blank" rel="noopener noreferrer"
-   role="button">
-  ❤️ Поддержать автора
-</a>
 </body>
 </html>
